@@ -1,0 +1,5 @@
+# where the files for debug testing are
+testCodeFiles/
+
+# where build binary goes
+build/
