@@ -5,17 +5,17 @@ Creates basic documentation for project source files that allows for quick funct
 Example Code:
 ```
 /*
-    Explanation: Adds two ints
+Explanation: Adds two ints
 
-    Arguments:
+Arguments:
         (x) --> first int
         (y) --> second int
 
-    Return:
+Return:
         Success --> x + y
         Error	--> -1
 
-    Note: Should only be used to get a possitive sum
+Note: Should only be used to get a possitive sum
 */
 int add(int x, int y) {
     int sum = x + y;
