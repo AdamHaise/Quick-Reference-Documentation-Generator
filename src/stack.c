@@ -1,9 +1,9 @@
 #include "stack.h"
 
 // The item struct that holds the items pointer
-typedef struct {
+typedef struct Item {
 	void* item;
-	Item* next;
+	struct Item* next;
 } Item;
 
 // stack head
@@ -19,7 +19,7 @@ static Item* HEAD = NULL;
  *	Success --> 0
  *	Error	--> -1
 */
-int push(void* item) {
+int push_stack(void* item) {
 	if(item == NULL) {
 		return -1;
 	}
@@ -39,6 +39,7 @@ int push(void* item) {
 	}
 
 	newItem = NULL;
+
 	return 0;
 }
 
@@ -49,7 +50,7 @@ int push(void* item) {
  *	Success --> void* of the item on top of the stack
  *	Error	--> NULL
 */
-void* pop() {
+void* pop_stack() {
 	if(HEAD == NULL) {
 		return NULL;
 	}
@@ -67,13 +68,13 @@ void* pop() {
 
 /*
  * Explanation: frees up the allocated memory still in the stack
+ *
+ * Note: pointers passed to stack aren't freed
 */
-void freeStack() {
+void free_stack() {
 	while(HEAD != NULL) {
 		Item* temp = HEAD;
 		HEAD = temp->next;
-		free(temp->item);
-		temp->item = NULL;
 		free(temp);
 		temp = NULL;
 	}

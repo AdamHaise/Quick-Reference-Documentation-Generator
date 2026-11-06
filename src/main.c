@@ -39,5 +39,23 @@ int main() {
 		fprintf(stderr, "Error with closedir()!!!\n");
 		return 1;
 	}
+
+	int one = 1;
+	int two = 2;
+	int three = 3;
+
+	push_stack(&one);
+	printf("push_stack() --> %d\n", one);
+	push_stack(&two);
+	printf("push_stack() --> %d\n", two);
+	push_stack(&three);
+	printf("push_stack() --> %d\n\n", three);
+
+	printf("pop_stack() --> %d\n", *((int*) pop_stack()));
+	printf("pop_stack() --> %d\n", *((int*) pop_stack()));
+	printf("pop_stack() --> %d\n", *((int*) pop_stack()));
+
+	free_stack();
+
 	return 0;
 }

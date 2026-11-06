@@ -1,7 +1,7 @@
 # comipler variables
 C = gcc
 FLAGS = -Wall -O2
-FILES = src/main.c
+FILES = src/main.c src/stack.c
 BIN = qrdg
 
 .PHONY: main clean help

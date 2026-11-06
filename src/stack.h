@@ -1,11 +1,14 @@
 #ifndef STACK_H
 #define STACK_H
 
+// Standard C Libraries
+#include <stdlib.h>
+
 // Function Declarations
-int push(Item* item);
+int push_stack(void* item);
 
-void* pop();
+void* pop_stack();
 
-void freeStack();
+void free_stack();
 
 #endif
