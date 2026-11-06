@@ -5,10 +5,12 @@
 #include <stdlib.h>
 
 // Function Declarations
-int push_stack(void* item);
+void* create_stack();
 
-void* pop_stack();
+int push_stack(void** stack, void* item);
 
-void free_stack();
+void* pop_stack(void** stack);
+
+void free_stack(void** stack);
 
 #endif

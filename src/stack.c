@@ -6,20 +6,20 @@ typedef struct Item {
 	struct Item* next;
 } Item;
 
-// stack head
-static Item* HEAD = NULL;
-
 /*
  * Explanation: push a pointer to the top of stack
  *
  * Arguments:
+ * 	(stack) --> pointer to the stack pointer
  * 	(item) --> pointer to add to the stack
  *
  * Return:
  *	Success --> 0
  *	Error	--> -1
 */
-int push_stack(void* item) {
+int push_stack(void** stack, void* item) {
+	Item* HEAD = (Item*) *stack;
+
 	if(item == NULL) {
 		return -1;
 	}
@@ -40,23 +40,31 @@ int push_stack(void* item) {
 
 	newItem = NULL;
 
+	*stack = HEAD;
+
 	return 0;
 }
 
 /*
  * Explanation: pops the top of the stack
  *
+ * Arguments:
+ * 	(stack) --> pointer to the stack pointer
+ *
  * Return:
- *	Success --> void* of the item on top of the stack
+ *	Success --> pointer on the top of the stack
  *	Error	--> NULL
 */
-void* pop_stack() {
+void* pop_stack(void** stack) {
+	Item* HEAD = (Item*) *stack;
+
 	if(HEAD == NULL) {
 		return NULL;
 	}
 
 	Item* temp = HEAD;
 	HEAD = temp->next;
+	*stack = HEAD;
 
 	void* retItem = temp->item;
 
@@ -69,9 +77,15 @@ void* pop_stack() {
 /*
  * Explanation: frees up the allocated memory still in the stack
  *
+ * Arguments:
+ * 	(stack) --> pointer to the stack pointer
+ *
  * Note: pointers passed to stack aren't freed
 */
-void free_stack() {
+void free_stack(void** stack) {
+	Item* HEAD = (Item*) *stack;
+	*stack = NULL;
+
 	while(HEAD != NULL) {
 		Item* temp = HEAD;
 		HEAD = temp->next;

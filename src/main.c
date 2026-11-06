@@ -40,22 +40,38 @@ int main() {
 		return 1;
 	}
 
+	// stack test
+	void* stack = NULL;
+	void* stack2 = NULL;
+
 	int one = 1;
 	int two = 2;
 	int three = 3;
 
-	push_stack(&one);
+	push_stack(&stack, &one);
 	printf("push_stack() --> %d\n", one);
-	push_stack(&two);
+	push_stack(&stack, &two);
 	printf("push_stack() --> %d\n", two);
-	push_stack(&three);
+	push_stack(&stack, &three);
 	printf("push_stack() --> %d\n\n", three);
 
-	printf("pop_stack() --> %d\n", *((int*) pop_stack()));
-	printf("pop_stack() --> %d\n", *((int*) pop_stack()));
-	printf("pop_stack() --> %d\n", *((int*) pop_stack()));
+	push_stack(&stack2, &one);
+	printf("push_stack() --> %d\n", one);
+	push_stack(&stack2, &two);
+	printf("push_stack() --> %d\n", two);
+	push_stack(&stack2, &three);
+	printf("push_stack() --> %d\n\n", three);
 
-	free_stack();
+	printf("pop_stack() for stack --> %d\n", *((int*) pop_stack(&stack)));
+	printf("pop_stack() for stack --> %d\n", *((int*) pop_stack(&stack)));
+	printf("pop_stack() for stack --> %d\n", *((int*) pop_stack(&stack)));
+
+	printf("pop_stack() for stack2 --> %d\n", *((int*) pop_stack(&stack2)));
+	printf("pop_stack() for stack2 --> %d\n", *((int*) pop_stack(&stack2)));
+	printf("pop_stack() for stack2 --> %d\n", *((int*) pop_stack(&stack2)));
+
+	free_stack(&stack);
+	free_stack(&stack2);
 
 	return 0;
 }
