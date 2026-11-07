@@ -4,13 +4,16 @@
 // Standard C Libraries
 #include <stdlib.h>
 
+// Stack Type Macro
+#define STACK void*
+
 // Function Declarations
 void* create_stack();
 
-int push_stack(void** stack, void* item);
+int push_stack(STACK* stack, void* item);
 
-void* pop_stack(void** stack);
+void* pop_stack(STACK* stack);
 
-void free_stack(void** stack);
+void free_stack(STACK* stack);
 
 #endif

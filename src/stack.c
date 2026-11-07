@@ -17,7 +17,7 @@ typedef struct Item {
  *	Success --> 0
  *	Error	--> -1
 */
-int push_stack(void** stack, void* item) {
+int push_stack(STACK* stack, void* item) {
 	Item* HEAD = (Item*) *stack;
 
 	if(item == NULL) {
@@ -55,7 +55,7 @@ int push_stack(void** stack, void* item) {
  *	Success --> pointer on the top of the stack
  *	Error	--> NULL
 */
-void* pop_stack(void** stack) {
+void* pop_stack(STACK* stack) {
 	Item* HEAD = (Item*) *stack;
 
 	if(HEAD == NULL) {
@@ -82,7 +82,7 @@ void* pop_stack(void** stack) {
  *
  * Note: pointers passed to stack aren't freed
 */
-void free_stack(void** stack) {
+void free_stack(STACK* stack) {
 	Item* HEAD = (Item*) *stack;
 	*stack = NULL;
 
