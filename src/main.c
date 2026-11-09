@@ -1,106 +1,137 @@
 #include <stdio.h>
 #include <dirent.h>
 #include <errno.h>
+#include <string.h>
 #include "stack.h"
 
-int getFiles(char* dirName, STACK dirs, STACK files) {
-	DIR* dirPtr = opendir(dirName);
-	if(dirPtr == NULL) {
+int getFiles(char* dirName, STACK* files) {
+	// opening passed directory
+	DIR* dirPtr;
+	if((dirPtr = opendir(dirName)) == NULL) {
 		fprintf(stderr, "Failed to open directory!!!\n");
 		return -1;
 	}
 
+	// local directory stack
+	STACK dirs = NULL;
+
+	// reading opened directory
 	struct dirent* de;
 	errno = 0;
+	int dirCount = 0;
 	while((de = readdir(dirPtr)) != NULL) {
 		if(de->d_type == DT_DIR) {
-			// printf(
-			// 	"name = %s\n"
-			// 	"type = %s\n",
-			// 	de->d_name,
-			// 	"Directory"
-			// );
+			// skipping back and current directory links
+			if(strncmp(de->d_name, ".", sizeof(de->d_name)) == 0 ||
+			   strncmp(de->d_name, "..", sizeof(de->d_name)) == 0) {
+				continue;
+			}
 
-			// need to have a malloc()ed buffer for the de->d_name
-			// before pushing to stack because the address is not there after pop
-			if(push_stack(&dirs, de->d_name) == -1) { return -1; }
-			printf("In function --> %p\n", de->d_name);
+			// making new directory buffer for directory entry
+			size_t dirEntNameLength = strlen(dirName) + 2 + sizeof(de->d_name);
+			char* dirEntName = (char*) malloc(dirEntNameLength);
+			snprintf(dirEntName, dirEntNameLength, "%s/%s", dirName, de->d_name);
+
+			// pushing directory buffer to local stack
+			if(push_stack(&dirs, dirEntName) == -1) {
+				if(closedir(dirPtr) == -1) {
+					fprintf(stderr, "Error with closedir()!!!\n");
+					return -1;
+				}
+				return -1;
+			}
+
+			dirEntName = NULL;
+			dirCount++;
 		} else if(de->d_type == DT_REG) {
-			// printf(
-			// 	"name = %s\n"
-			// 	"type = %s\n",
-			// 	de->d_name,
-			// 	"File"
-			// );
-			if(push_stack(&files, de->d_name) == -1) { return -1; }
+			// if last chars in file name are not equal to .c or .h then skip
+			if((de->d_name[strlen(de->d_name) - 2] != '.' &&
+			    de->d_name[strlen(de->d_name) - 1] != 'c')
+			   ||
+			   (de->d_name[strlen(de->d_name) - 2] != '.' &&
+			    de->d_name[strlen(de->d_name) - 1] != 'h')
+			  ) {
+				continue;
+			}
+
+			// making new file buffer for directory entry
+			size_t dirEntNameLength = strlen(dirName) + 2 + sizeof(de->d_name);
+			char* dirEntName = (char*) malloc(dirEntNameLength);
+			snprintf(dirEntName, dirEntNameLength, "%s/%s", dirName, de->d_name);
+
+			// pushing file buffer to passed files stack
+			if(push_stack(files, dirEntName) == -1) {
+				if(closedir(dirPtr) == -1) {
+					fprintf(stderr, "Error with closedir()!!!\n");
+					return -1;
+				}
+				return -1;
+			}
+
+			printf("%s\n", dirEntName);
+			dirEntName = NULL;
 		}
-		printf("\n");
 	}
+
+	// error checking readdir()
 	if(errno == EBADF) {
 		fprintf(stderr, "Error with readdir()!!!\n");
 		return -1;
 	}
 
+	// clean up open directory
 	if(closedir(dirPtr) == -1) {
 		fprintf(stderr, "Error with closedir()!!!\n");
 		return -1;
 	}
+
+	// base case: if leaf directory then return
+	if(dirCount == 0) {
+		return 0;
+	}
+
+	// recursive directory traversal
+	char* nextDir;
+	while((nextDir = (char*) pop_stack(&dirs)) != NULL) {
+		if(getFiles(nextDir, files) == -1) {
+			return -1;
+		}
+	}
+
+	// clean local stack
+	free_stack(&dirs);
 
 	return 0;
 }
 
 int main() {
 	// Directory traversal
-	STACK dirs = NULL;
 	STACK files = NULL;
-	getFiles(".", dirs, files);
-
-	char* dir;
-	while((dir = (char*) pop_stack(&dirs)) != NULL) {
-		printf("%s\n", dir);
-		printf("poping stack --> %p\n", dir);
+	printf("Files Found:\n");
+	if(getFiles(".", &files) == -1) {
+		// clean up on error
+		void* item;
+		while((item = pop_stack(&files)) != NULL) {
+			free(item);
+			item = NULL;
+		}
+		free_stack(&files);
+		return 1;
 	}
+	printf("\n");
 
+	printf("poping files:\n");
+	int testCount = 0;
 	char* file;
 	while((file = (char*) pop_stack(&files)) != NULL) {
 		printf("%s\n", file);
+		free(file);
+		file = NULL;
+		testCount++;
 	}
+	printf("\nnumber of files: %d\n", testCount);
 
-	free_stack(&dirs);
 	free_stack(&files);
-
-	// stack test
-	// STACK stack = NULL;
-	// STACK stack2 = NULL;
-
-	// int one = 1;
-	// int two = 2;
-	// int three = 3;
-
-	// push_stack(&stack, &one);
-	// printf("push_stack() --> %d\n", one);
-	// push_stack(&stack, &two);
-	// printf("push_stack() --> %d\n", two);
-	// push_stack(&stack, &three);
-	// printf("push_stack() --> %d\n\n", three);
-
-	// push_stack(&stack2, &one);
-	// printf("push_stack() --> %d\n", one);
-	// push_stack(&stack2, &two);
-	// printf("push_stack() --> %d\n", two);
-	// push_stack(&stack2, &three);
-	// printf("push_stack() --> %d\n\n", three);
-
-	// printf("pop_stack() for stack --> %d\n", *((int*) pop_stack(&stack)));
-	// printf("pop_stack() for stack --> %d\n", *((int*) pop_stack(&stack)));
-	// printf("pop_stack() for stack --> %d\n", *((int*) pop_stack(&stack)));
-
-	// printf("pop_stack() for stack2 --> %d\n", *((int*) pop_stack(&stack2)));
-	// printf("pop_stack() for stack2 --> %d\n", *((int*) pop_stack(&stack2)));
-	// printf("pop_stack() for stack2 --> %d\n", *((int*) pop_stack(&stack2)));
-
-	// free_stack(&stack);
-	// free_stack(&stack2);
 
 	return 0;
 }
