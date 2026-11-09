@@ -1,105 +1,41 @@
-#include <stdio.h>
-#include <dirent.h>
-#include <errno.h>
-#include <string.h>
-#include "stack.h"
+#include "getFiles.h"
 
-int getFiles(char* dirName, STACK* files) {
-	// opening passed directory
-	DIR* dirPtr;
-	if((dirPtr = opendir(dirName)) == NULL) {
-		fprintf(stderr, "Failed to open directory!!!\n");
+int parseFile(char* pathOfFile) {
+	FILE* file;
+	if((file = fopen(pathOfFile, "r")) == NULL) {
+		fprintf(stderr, "Failed to fopen() --> %s\n", pathOfFile);
 		return -1;
 	}
 
-	// local directory stack
-	STACK dirs = NULL;
+	char lineBuf[1024];
+	while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
+		if(lineBuf[0] != '/' && lineBuf[1] != '*') {
+			continue;
+		}
 
-	// reading opened directory
-	struct dirent* de;
-	errno = 0;
-	int dirCount = 0;
-	while((de = readdir(dirPtr)) != NULL) {
-		if(de->d_type == DT_DIR) {
-			// skipping back and current directory links
-			if(strncmp(de->d_name, ".", sizeof(de->d_name)) == 0 ||
-			   strncmp(de->d_name, "..", sizeof(de->d_name)) == 0) {
+		printf("%s", lineBuf);
+		while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
+			if(lineBuf[0] != '*' && lineBuf[1] != '/') {
+				printf("%s", lineBuf);
 				continue;
 			}
 
-			// making new directory buffer for directory entry
-			size_t dirEntNameLength = strlen(dirName) + 2 + sizeof(de->d_name);
-			char* dirEntName = (char*) malloc(dirEntNameLength);
-			snprintf(dirEntName, dirEntNameLength, "%s/%s", dirName, de->d_name);
+			printf("%s", lineBuf);
 
-			// pushing directory buffer to local stack
-			if(push_stack(&dirs, dirEntName) == -1) {
-				if(closedir(dirPtr) == -1) {
-					fprintf(stderr, "Error with closedir()!!!\n");
-					return -1;
-				}
-				return -1;
+			if(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
+				printf("%s", lineBuf);
 			}
 
-			dirEntName = NULL;
-			dirCount++;
-		} else if(de->d_type == DT_REG) {
-			// if last chars in file name are not equal to .c or .h then skip
-			if((de->d_name[strlen(de->d_name) - 2] != '.' &&
-			    de->d_name[strlen(de->d_name) - 1] != 'c')
-			   ||
-			   (de->d_name[strlen(de->d_name) - 2] != '.' &&
-			    de->d_name[strlen(de->d_name) - 1] != 'h')
-			  ) {
-				continue;
-			}
+			break;
+		} 
 
-			// making new file buffer for directory entry
-			size_t dirEntNameLength = strlen(dirName) + 2 + sizeof(de->d_name);
-			char* dirEntName = (char*) malloc(dirEntNameLength);
-			snprintf(dirEntName, dirEntNameLength, "%s/%s", dirName, de->d_name);
-
-			// pushing file buffer to passed files stack
-			if(push_stack(files, dirEntName) == -1) {
-				if(closedir(dirPtr) == -1) {
-					fprintf(stderr, "Error with closedir()!!!\n");
-					return -1;
-				}
-				return -1;
-			}
-
-			printf("%s\n", dirEntName);
-			dirEntName = NULL;
-		}
+		printf("\n");
 	}
 
-	// error checking readdir()
-	if(errno == EBADF) {
-		fprintf(stderr, "Error with readdir()!!!\n");
+	if(fclose(file) != 0) {
+		fprintf(stderr, "Failed to fclose() --> %s\n", pathOfFile);
 		return -1;
 	}
-
-	// clean up open directory
-	if(closedir(dirPtr) == -1) {
-		fprintf(stderr, "Error with closedir()!!!\n");
-		return -1;
-	}
-
-	// base case: if leaf directory then return
-	if(dirCount == 0) {
-		return 0;
-	}
-
-	// recursive directory traversal
-	char* nextDir;
-	while((nextDir = (char*) pop_stack(&dirs)) != NULL) {
-		if(getFiles(nextDir, files) == -1) {
-			return -1;
-		}
-	}
-
-	// clean local stack
-	free_stack(&dirs);
 
 	return 0;
 }
@@ -121,12 +57,18 @@ int main() {
 	printf("\n");
 
 	printf("poping files:\n");
+	printf("\n=======================================================================\n");
 	int testCount = 0;
 	char* file;
 	while((file = (char*) pop_stack(&files)) != NULL) {
-		printf("%s\n", file);
+		printf("%s", file);
+		printf("\n=======================================================================\n\n");
+		if(parseFile(file) == -1) {
+			return 1;
+		}
 		free(file);
 		file = NULL;
+		printf("\n=======================================================================\n");
 		testCount++;
 	}
 	printf("\nnumber of files: %d\n", testCount);
