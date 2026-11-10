@@ -1,5 +1,6 @@
 #include "getFiles.h"
 
+#include <stdbool.h>
 int parseFile(char* pathOfFile) {
 	FILE* file;
 	if((file = fopen(pathOfFile, "r")) == NULL) {
@@ -8,28 +9,26 @@ int parseFile(char* pathOfFile) {
 	}
 
 	char lineBuf[1024];
+	bool isComment = false;
 	while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
-		if(lineBuf[0] != '/' && lineBuf[1] != '*') {
+		if(lineBuf[0] == '/' && lineBuf[1] == '*') {
+			isComment = true;
+		}
+
+		if(isComment == false) {
 			continue;
 		}
 
 		printf("%s", lineBuf);
-		while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
-			if(lineBuf[0] != '*' && lineBuf[1] != '/') {
-				printf("%s", lineBuf);
-				continue;
+
+		if(lineBuf[0] == '*' && lineBuf[1] == '/') {
+			if(fgets(lineBuf, sizeof(lineBuf), file) == NULL) {
+				break;
 			}
 
-			printf("%s", lineBuf);
-
-			if(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
-				printf("%s", lineBuf);
-			}
-
-			break;
-		} 
-
-		printf("\n");
+			printf("%s\n", lineBuf);
+			isComment = false;
+		}
 	}
 
 	if(fclose(file) != 0) {
@@ -57,7 +56,7 @@ int main() {
 	printf("\n");
 
 	printf("poping files:\n");
-	printf("\n=======================================================================\n");
+	printf("=======================================================================\n");
 	int testCount = 0;
 	char* file;
 	while((file = (char*) pop_stack(&files)) != NULL) {
@@ -68,7 +67,7 @@ int main() {
 		}
 		free(file);
 		file = NULL;
-		printf("\n=======================================================================\n");
+		printf("=======================================================================\n");
 		testCount++;
 	}
 	printf("\nnumber of files: %d\n", testCount);
