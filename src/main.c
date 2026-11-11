@@ -1,5 +1,13 @@
 #include "getFiles.h"
 
+typedef struct {
+	char* explanation;
+	char* args;
+	char* ret;
+	char* note;
+	char* funcDeclaration;
+} FuncDocInfo;
+
 #include <stdbool.h>
 int parseFile(char* pathOfFile) {
 	FILE* file;
@@ -19,12 +27,31 @@ int parseFile(char* pathOfFile) {
 			continue;
 		}
 
+		// need to come up with a why to get all words until the next keyword marker
+		char* keyword;
+		if((keyword = strcasestr(lineBuf, "Explanation:")) != NULL) {
+		}
 		printf("%s", lineBuf);
 
-		if(lineBuf[0] == '*' && lineBuf[1] == '/') {
+		if(strstr(lineBuf, "*/") != NULL) {
 			if(fgets(lineBuf, sizeof(lineBuf), file) == NULL) {
 				break;
 			}
+
+			char* lineEnder;
+			if((lineEnder = strstr(lineBuf, ")")) == NULL) {
+				isComment = false;
+				continue;
+			}
+
+			if(*(lineEnder + 1) != '\n' || *(lineEnder + 1) != '\0') {
+				*(lineEnder + 1) = '\n';
+				*(lineEnder + 2) = '\0';
+				printf("%s\n", lineBuf);
+				isComment = false;
+				continue;
+			}
+			lineEnder = NULL;
 
 			printf("%s\n", lineBuf);
 			isComment = false;
