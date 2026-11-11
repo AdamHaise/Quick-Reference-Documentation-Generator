@@ -27,11 +27,97 @@ int parseFile(char* pathOfFile) {
 			continue;
 		}
 
-		// need to come up with a why to get all words until the next keyword marker
 		char* keyword;
-		if((keyword = strcasestr(lineBuf, "Explanation:")) != NULL) {
+		if((keyword = strcasestr(lineBuf, "Explanation: ")) != NULL) {
+			if(*(keyword + 13) == '\n' || *(keyword + 13) == '\0') {
+				continue;
+			}
+
+			printf("Explanation = %s", keyword + 13);
+
+			continue;
 		}
-		printf("%s", lineBuf);
+
+		if((keyword = strcasestr(lineBuf, "Arguments:")) != NULL ||
+		   (keyword = strcasestr(lineBuf, "Argument:")) != NULL)
+		{
+			printf("Arguments\n");
+
+			char* ret;
+			while((ret = fgets(lineBuf, sizeof(lineBuf), file)) != NULL) {
+				if((keyword = strcasestr(lineBuf, "(")) == NULL) {
+					break;
+				}
+
+				if(strcasestr(keyword, ") --> ") == NULL) {
+					break;
+				}
+
+				keyword++;
+				char argsBuf[strlen(lineBuf) + 1];
+				int i;
+				for(i = 0; *keyword != ')'; keyword++){
+					if(i == strlen(lineBuf)) {
+						break;
+					}
+
+					argsBuf[i] = *keyword;
+
+					i++;
+				}
+				argsBuf[i] = '\0';
+
+				printf("\t%s = ", argsBuf);
+
+				keyword = strcasestr(keyword, ">");
+				strcpy(argsBuf, keyword + 2);
+
+				printf("%s", argsBuf);
+			}
+			if(ret == NULL) {
+				break;
+			}
+		}
+
+		if((keyword = strcasestr(lineBuf, "Return:")) != NULL) {
+			printf("Return\n");
+
+			char* ret;
+			while((ret = fgets(lineBuf, sizeof(lineBuf), file)) != NULL) {
+				if((keyword = strcasestr(lineBuf, "--> ")) == NULL) {
+					break;
+				}
+
+				if((keyword = strcasestr(lineBuf, "Success")) != NULL) {
+					keyword = strcasestr(keyword, "--> ");
+					keyword = keyword + 4;
+					char successBuf[strlen(keyword) + 1];
+					strcpy(successBuf, keyword);
+
+					printf("\tSuccess = %s", successBuf);
+				} else if((keyword = strcasestr(lineBuf, "Error")) != NULL) {
+					keyword = strcasestr(keyword, "--> ");
+					keyword = keyword + 4;
+					char errorBuf[strlen(keyword) + 1];
+					strcpy(errorBuf, keyword);
+
+					printf("\tError = %s", errorBuf);
+				}
+			}
+			if(ret == NULL) {
+				break;
+			}
+		}
+
+		if((keyword = strcasestr(lineBuf, "Note: ")) != NULL) {
+			if(*(keyword + 6) == '\n' || *(keyword + 6) == '\0') {
+				continue;
+			}
+
+			printf("Note = %s", keyword + 6);
+
+			continue;
+		}
 
 		if(strstr(lineBuf, "*/") != NULL) {
 			if(fgets(lineBuf, sizeof(lineBuf), file) == NULL) {
