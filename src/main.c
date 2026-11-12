@@ -2,8 +2,10 @@
 
 typedef struct {
 	char* explanation;
-	char* args;
-	char* ret;
+	char* args[20];
+	char* argsExplanation[20];
+	char* retSuccess;
+	char* retError;
 	char* note;
 	char* funcDeclaration;
 } FuncDocInfo;
@@ -17,9 +19,30 @@ int parseFile(char* pathOfFile) {
 	}
 
 	char lineBuf[1024];
+	FuncDocInfo* FDI;
 	bool isComment = false;
+	int readingFileStatus = 0;
 	while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
 		if(lineBuf[0] == '/' && lineBuf[1] == '*') {
+			FDI = (FuncDocInfo*) malloc(sizeof(FuncDocInfo));
+			if(FDI == NULL) {
+				fprintf(stderr, "Failed to malloc() for FuncDocInfo*\n");
+				readingFileStatus = -1;
+				break;
+			}
+
+			FDI->explanation = NULL;
+			for(int i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
+				(FDI->args)[i] = NULL;
+			}
+			for(int i = 0; i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0])); i++) {
+				(FDI->argsExplanation)[i] = NULL;
+			}
+			FDI->retSuccess = NULL;
+			FDI->retError = NULL;
+			FDI->note = NULL;
+			FDI->funcDeclaration = NULL;
+
 			isComment = true;
 		}
 
@@ -29,11 +52,23 @@ int parseFile(char* pathOfFile) {
 
 		char* keyword;
 		if((keyword = strcasestr(lineBuf, "Explanation: ")) != NULL) {
-			if(*(keyword + 13) == '\n' || *(keyword + 13) == '\0') {
+			keyword = keyword + 13;
+			if(*(keyword) == '\n' || *(keyword) == '\0') {
 				continue;
 			}
 
-			printf("Explanation = %s", keyword + 13);
+			char* explainPtr = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
+			if(explainPtr == NULL) {
+				fprintf(stderr, "Failed to malloc() for explainPtr\n");
+				readingFileStatus = -1;
+				break;
+			}
+
+			strcpy(explainPtr, keyword);
+			FDI->explanation = explainPtr;
+			explainPtr = NULL;
+
+			printf("Explanation = %s", FDI.explanation); // REMOVE LATER
 
 			continue;
 		}
@@ -41,7 +76,7 @@ int parseFile(char* pathOfFile) {
 		if((keyword = strcasestr(lineBuf, "Arguments:")) != NULL ||
 		   (keyword = strcasestr(lineBuf, "Argument:")) != NULL)
 		{
-			printf("Arguments\n");
+			printf("Arguments\n"); // REMOVE LATER
 
 			char* ret;
 			while((ret = fgets(lineBuf, sizeof(lineBuf), file)) != NULL) {
@@ -54,7 +89,14 @@ int parseFile(char* pathOfFile) {
 				}
 
 				keyword++;
-				char argsBuf[strlen(lineBuf) + 1];
+				//probably can reduce size of argsBuf by using keyword instead of lineBuf
+				char* argsBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
+				if(argsBuf == NULL) {
+					fprintf(stderr, "Failed to malloc() for argsBuf\n");
+					readingFileStatus = -1;
+					ret = NULL;
+					break;
+				}
 				int i;
 				for(i = 0; *keyword != ')'; keyword++){
 					if(i == strlen(lineBuf)) {
@@ -66,13 +108,35 @@ int parseFile(char* pathOfFile) {
 					i++;
 				}
 				argsBuf[i] = '\0';
+				for(i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
+					if((FDI->args)[i] == NULL) {
+						(FDI->args)[i] = argsBuf;
+						break;
+					}
+				}
+				argsBuf = NULL;
 
-				printf("\t%s = ", argsBuf);
+				printf("\t%s = ", (FDI->args)[i]); // REMOVE LATER
 
 				keyword = strcasestr(keyword, ">");
-				strcpy(argsBuf, keyword + 2);
+				//probably can reduce size of argsExplanationBuf by using keyword instead of lineBuf
+				char* argsExplanationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
+				if(argsExplanationBuf == NULL) {
+					fprintf(stderr, "Failed to malloc() for argsExplanationBuf\n");
+					readingFileStatus = -1;
+					ret = NULL;
+					break;
+				}
+				strcpy(argsExplanationBuf, keyword + 2);
+				for(i = 0; i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0])); i++) {
+					if((FDI->argsExplanation)[i] == NULL) {
+						(FDI->argsExplanation)[i] = argsExplanationBuf;
+						break;
+					}
+				}
+				argsExplanationBuf = NULL;
 
-				printf("%s", argsBuf);
+				printf("%s", (FDI->argsExplanation)[i]); // REMOVE LATER
 			}
 			if(ret == NULL) {
 				break;
@@ -80,7 +144,7 @@ int parseFile(char* pathOfFile) {
 		}
 
 		if((keyword = strcasestr(lineBuf, "Return:")) != NULL) {
-			printf("Return\n");
+			printf("Return\n"); // REMOVE LATER
 
 			char* ret;
 			while((ret = fgets(lineBuf, sizeof(lineBuf), file)) != NULL) {
@@ -91,17 +155,36 @@ int parseFile(char* pathOfFile) {
 				if((keyword = strcasestr(lineBuf, "Success")) != NULL) {
 					keyword = strcasestr(keyword, "--> ");
 					keyword = keyword + 4;
-					char successBuf[strlen(keyword) + 1];
+					char* successBuf = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
+					if(successBuf == NULL) {
+						fprintf(stderr, "Failed to malloc() for successBuf\n");
+						readingFileStatus = -1;
+						ret = NULL;
+						break;
+					}
 					strcpy(successBuf, keyword);
 
-					printf("\tSuccess = %s", successBuf);
+					FDI->retSuccess = successBuf;
+					successBuf = NULL;
+
+					printf("\tSuccess = %s", FDI->retSuccess); // REMOVE LATER
 				} else if((keyword = strcasestr(lineBuf, "Error")) != NULL) {
 					keyword = strcasestr(keyword, "--> ");
 					keyword = keyword + 4;
-					char errorBuf[strlen(keyword) + 1];
+					// char errorBuf[strlen(keyword) + 1];
+					char* errorBuf = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
+					if(errorBuf == NULL) {
+						fprintf(stderr, "Failed to malloc() for errorBuf\n");
+						readingFileStatus = -1;
+						ret = NULL;
+						break;
+					}
 					strcpy(errorBuf, keyword);
 
-					printf("\tError = %s", errorBuf);
+					FDI->retError = errorBuf;
+					errorBuf = NULL;
+
+					printf("\tError = %s", FDI->retError); // REMOVE LATER
 				}
 			}
 			if(ret == NULL) {
@@ -110,11 +193,23 @@ int parseFile(char* pathOfFile) {
 		}
 
 		if((keyword = strcasestr(lineBuf, "Note: ")) != NULL) {
-			if(*(keyword + 6) == '\n' || *(keyword + 6) == '\0') {
+			keyword = keyword + 6;
+			if(*(keyword) == '\n' || *(keyword) == '\0') {
 				continue;
 			}
 
-			printf("Note = %s", keyword + 6);
+			char* notePtr = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
+			if(notePtr == NULL) {
+				fprintf(stderr, "Failed to malloc() for notePtr\n");
+				readingFileStatus = -1;
+				break;
+			}
+
+			strcpy(notePtr, keyword);
+			FDI->note = notePtr;
+			notePtr = NULL;
+
+			printf("Note = %s", FDI->note); // REMOVE LATER
 
 			continue;
 		}
@@ -130,16 +225,23 @@ int parseFile(char* pathOfFile) {
 				continue;
 			}
 
+			char* funcDeclarationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
+			if(funcDeclarationBuf == NULL) {
+				fprintf(stderr, "Failed to malloc() for funcDeclarationBuf\n");
+				readingFileStatus = -1;
+				break;
+			}
+
 			if(*(lineEnder + 1) != '\n' || *(lineEnder + 1) != '\0') {
 				*(lineEnder + 1) = '\n';
 				*(lineEnder + 2) = '\0';
-				printf("%s\n", lineBuf);
-				isComment = false;
-				continue;
 			}
 			lineEnder = NULL;
 
-			printf("%s\n", lineBuf);
+			strcpy(funcDeclarationBuf, lineBuf);
+			FDI->funcDeclaration = funcDeclarationBuf;
+			funcDeclarationBuf = NULL;
+			printf("%s\n", FDI->funcDeclaration); // REMOVE LATER
 			isComment = false;
 		}
 	}
@@ -149,7 +251,7 @@ int parseFile(char* pathOfFile) {
 		return -1;
 	}
 
-	return 0;
+	return readingFileStatus;
 }
 
 int main() {
