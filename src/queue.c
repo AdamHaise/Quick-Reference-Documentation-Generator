@@ -14,7 +14,7 @@ typedef struct Item {
  *	Error	--> NULL
 */
 QUEUE* createQ() {
-	Queue* queue = (QUEUE*) malloc(sizeof(QUEUE));
+	QUEUE* queue = (QUEUE*) malloc(sizeof(QUEUE));
 	if(queue == NULL) {
 		return NULL;
 	}
@@ -81,7 +81,7 @@ void* dequeue(QUEUE* queue) {
 		return NULL;
 	}
 
-	void* retItem = queue->front;
+	void* retItem = ((Item*) queue->front)->item;
 
 	if(queue->front == queue->back) {
 		queue->front = NULL;

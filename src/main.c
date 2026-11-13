@@ -11,7 +11,8 @@ typedef struct {
 } FuncDocInfo;
 
 #include <stdbool.h>
-int parseFile(char* pathOfFile) {
+#include "queue.h"
+int parseFile(char* pathOfFile, QUEUE* queue) {
 	FILE* file;
 	if((file = fopen(pathOfFile, "r")) == NULL) {
 		fprintf(stderr, "Failed to fopen() --> %s\n", pathOfFile);
@@ -35,7 +36,9 @@ int parseFile(char* pathOfFile) {
 			for(int i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
 				(FDI->args)[i] = NULL;
 			}
-			for(int i = 0; i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0])); i++) {
+			for(int i = 0;
+			    i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0]));
+			    i++) {
 				(FDI->argsExplanation)[i] = NULL;
 			}
 			FDI->retSuccess = NULL;
@@ -68,16 +71,12 @@ int parseFile(char* pathOfFile) {
 			FDI->explanation = explainPtr;
 			explainPtr = NULL;
 
-			printf("Explanation = %s", FDI.explanation); // REMOVE LATER
-
 			continue;
 		}
 
 		if((keyword = strcasestr(lineBuf, "Arguments:")) != NULL ||
 		   (keyword = strcasestr(lineBuf, "Argument:")) != NULL)
 		{
-			printf("Arguments\n"); // REMOVE LATER
-
 			char* ret;
 			while((ret = fgets(lineBuf, sizeof(lineBuf), file)) != NULL) {
 				if((keyword = strcasestr(lineBuf, "(")) == NULL) {
@@ -116,8 +115,6 @@ int parseFile(char* pathOfFile) {
 				}
 				argsBuf = NULL;
 
-				printf("\t%s = ", (FDI->args)[i]); // REMOVE LATER
-
 				keyword = strcasestr(keyword, ">");
 				//probably can reduce size of argsExplanationBuf by using keyword instead of lineBuf
 				char* argsExplanationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
@@ -135,8 +132,6 @@ int parseFile(char* pathOfFile) {
 					}
 				}
 				argsExplanationBuf = NULL;
-
-				printf("%s", (FDI->argsExplanation)[i]); // REMOVE LATER
 			}
 			if(ret == NULL) {
 				break;
@@ -144,8 +139,6 @@ int parseFile(char* pathOfFile) {
 		}
 
 		if((keyword = strcasestr(lineBuf, "Return:")) != NULL) {
-			printf("Return\n"); // REMOVE LATER
-
 			char* ret;
 			while((ret = fgets(lineBuf, sizeof(lineBuf), file)) != NULL) {
 				if((keyword = strcasestr(lineBuf, "--> ")) == NULL) {
@@ -166,8 +159,6 @@ int parseFile(char* pathOfFile) {
 
 					FDI->retSuccess = successBuf;
 					successBuf = NULL;
-
-					printf("\tSuccess = %s", FDI->retSuccess); // REMOVE LATER
 				} else if((keyword = strcasestr(lineBuf, "Error")) != NULL) {
 					keyword = strcasestr(keyword, "--> ");
 					keyword = keyword + 4;
@@ -183,8 +174,6 @@ int parseFile(char* pathOfFile) {
 
 					FDI->retError = errorBuf;
 					errorBuf = NULL;
-
-					printf("\tError = %s", FDI->retError); // REMOVE LATER
 				}
 			}
 			if(ret == NULL) {
@@ -208,8 +197,6 @@ int parseFile(char* pathOfFile) {
 			strcpy(notePtr, keyword);
 			FDI->note = notePtr;
 			notePtr = NULL;
-
-			printf("Note = %s", FDI->note); // REMOVE LATER
 
 			continue;
 		}
@@ -241,7 +228,12 @@ int parseFile(char* pathOfFile) {
 			strcpy(funcDeclarationBuf, lineBuf);
 			FDI->funcDeclaration = funcDeclarationBuf;
 			funcDeclarationBuf = NULL;
-			printf("%s\n", FDI->funcDeclaration); // REMOVE LATER
+
+			if(enqueue(queue, FDI) == -1) {
+				break;
+			}
+			FDI = NULL;
+
 			isComment = false;
 		}
 	}
@@ -277,11 +269,69 @@ int main() {
 	while((file = (char*) pop_stack(&files)) != NULL) {
 		printf("%s", file);
 		printf("\n=======================================================================\n\n");
-		if(parseFile(file) == -1) {
-			return 1;
+		QUEUE* parseFileQ = createQ();
+		if(parseFileQ == NULL) { return 1; }
+		if(parseFile(file, parseFileQ) == -1) { return 1; }
+		FuncDocInfo* temp;
+		while((temp = (FuncDocInfo*) dequeue(parseFileQ)) != NULL) {
+			if(temp->explanation != NULL) {
+				printf("Explanation = %s", temp->explanation);
+				free(temp->explanation);
+				temp->explanation = NULL;
+			}
+
+			if(temp->args[0] != NULL && temp->argsExplanation[0] != NULL) {
+				printf("Arguments =\n");
+			}
+			for(int i = 0; i < 20; i++) {
+				if(temp->args[i] == NULL || temp->argsExplanation[i] == NULL) {
+					break;
+				}
+				printf("\t(%s) --> %s", temp->args[i], temp->argsExplanation[i]);
+			}
+			for(int i = 0; i < 20; i++) {
+				if(temp->args[i] == NULL || temp->argsExplanation[i] == NULL) {
+					break;
+				}
+				free(temp->args[i]);
+				temp->args[i] = NULL;
+				free(temp->argsExplanation[i]);
+				temp->argsExplanation[i] = NULL;
+			}
+
+			if(temp->retSuccess != NULL) {
+				printf("Return success = %s", temp->retSuccess);
+				free(temp->retSuccess);
+				temp->retSuccess = NULL;
+			}
+
+			if(temp->retError != NULL) {
+				printf("Return error = %s", temp->retError);
+				free(temp->retError);
+				temp->retError = NULL;
+			}
+
+			if(temp->note != NULL) {
+				printf("Note = %s", temp->note);
+				free(temp->note);
+				temp->note = NULL;
+			}
+
+			if(temp->funcDeclaration != NULL) {
+				printf("funcDeclaration = %s", temp->funcDeclaration);
+				free(temp->funcDeclaration);
+				temp->funcDeclaration = NULL;
+			}
+
+			free(temp);
+			temp = NULL;
+
+			printf("\n");
 		}
 		free(file);
 		file = NULL;
+		free_queue(parseFileQ);
+		parseFileQ = NULL;
 		printf("=======================================================================\n");
 		testCount++;
 	}
