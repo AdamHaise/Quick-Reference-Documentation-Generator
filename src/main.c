@@ -8,6 +8,7 @@ typedef struct {
 	char* retError;
 	char* note;
 	char* funcDeclaration;
+	char* relativeFilePath; // be careful when freeing because the same pointer is used by every struct in the file queue
 } FuncDocInfo;
 
 #include <stdbool.h>
@@ -45,6 +46,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 			FDI->retError = NULL;
 			FDI->note = NULL;
 			FDI->funcDeclaration = NULL;
+			FDI->relativeFilePath = pathOfFile;
 
 			isComment = true;
 		}
@@ -321,6 +323,10 @@ int main() {
 				printf("funcDeclaration = %s", temp->funcDeclaration);
 				free(temp->funcDeclaration);
 				temp->funcDeclaration = NULL;
+			}
+
+			if(temp->relativeFilePath != NULL) {
+				printf("relativeFilePath = %s\n", temp->relativeFilePath);
 			}
 
 			free(temp);
