@@ -4,30 +4,32 @@
  * Explanation: breaks down the functions comments in file to FuncDocInfo structs and enqueues them
  *
  * Arguments:
- * 	(pathOfFile) --> char pointer of the relative file path
- * 	(queue) --> QUEUE pointer that will hold the FuncDocInfo structs from file
+ * 	(arg) --> pointer to ParseFileArgs struct
  *
  * Return:
- *	Success --> 0
- *	Error	--> -1
+ *	Success --> arg
+ *	Error	--> NULL
 */
-int parseFile(char* pathOfFile, QUEUE* queue) {
+void* parseFile(void* arg) {
+	char* pathOfFile = ((ParseFileArgs*) arg)->pathOfFile;
+	QUEUE* queue = ((ParseFileArgs*) arg)->queue;
+
 	FILE* file;
 	if((file = fopen(pathOfFile, "r")) == NULL) {
 		fprintf(stderr, "Failed to fopen() --> %s\n", pathOfFile);
-		return -1;
+		return NULL;
 	}
 
 	char lineBuf[1024];
 	FuncDocInfo* FDI;
 	bool isComment = false;
-	int readingFileStatus = 0;
+	void* readingFileStatus = arg;
 	while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
 		if(lineBuf[0] == '/' && lineBuf[1] == '*') {
 			FDI = (FuncDocInfo*) malloc(sizeof(FuncDocInfo));
 			if(FDI == NULL) {
 				fprintf(stderr, "Failed to malloc() for FuncDocInfo*\n");
-				readingFileStatus = -1;
+				readingFileStatus = NULL;
 				break;
 			}
 
@@ -63,7 +65,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 			char* explainPtr = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 			if(explainPtr == NULL) {
 				fprintf(stderr, "Failed to malloc() for explainPtr\n");
-				readingFileStatus = -1;
+				readingFileStatus = NULL;
 				break;
 			}
 
@@ -92,7 +94,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 				char* argsBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
 				if(argsBuf == NULL) {
 					fprintf(stderr, "Failed to malloc() for argsBuf\n");
-					readingFileStatus = -1;
+					readingFileStatus = NULL;
 					ret = NULL;
 					break;
 				}
@@ -120,7 +122,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 				char* argsExplanationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
 				if(argsExplanationBuf == NULL) {
 					fprintf(stderr, "Failed to malloc() for argsExplanationBuf\n");
-					readingFileStatus = -1;
+					readingFileStatus = NULL;
 					ret = NULL;
 					break;
 				}
@@ -151,7 +153,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 					char* successBuf = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 					if(successBuf == NULL) {
 						fprintf(stderr, "Failed to malloc() for successBuf\n");
-						readingFileStatus = -1;
+						readingFileStatus = NULL;
 						ret = NULL;
 						break;
 					}
@@ -166,7 +168,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 					char* errorBuf = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 					if(errorBuf == NULL) {
 						fprintf(stderr, "Failed to malloc() for errorBuf\n");
-						readingFileStatus = -1;
+						readingFileStatus = NULL;
 						ret = NULL;
 						break;
 					}
@@ -190,7 +192,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 			char* notePtr = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 			if(notePtr == NULL) {
 				fprintf(stderr, "Failed to malloc() for notePtr\n");
-				readingFileStatus = -1;
+				readingFileStatus = NULL;
 				break;
 			}
 
@@ -215,7 +217,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 			char* funcDeclarationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
 			if(funcDeclarationBuf == NULL) {
 				fprintf(stderr, "Failed to malloc() for funcDeclarationBuf\n");
-				readingFileStatus = -1;
+				readingFileStatus = NULL;
 				break;
 			}
 
@@ -240,7 +242,7 @@ int parseFile(char* pathOfFile, QUEUE* queue) {
 
 	if(fclose(file) != 0) {
 		fprintf(stderr, "Failed to fclose() --> %s\n", pathOfFile);
-		return -1;
+		return NULL;
 	}
 
 	return readingFileStatus;

@@ -27,7 +27,11 @@ int main() {
 		printf("\n=======================================================================\n\n");
 		QUEUE* parseFileQ = createQ();
 		if(parseFileQ == NULL) { return 1; }
-		if(parseFile(file, parseFileQ) == -1) { return 1; }
+		ParseFileArgs PFA = { file, parseFileQ }; // might need to allocate this to the heap
+		pthread_t reader;
+		if(pthread_create(&reader, NULL, parseFile, &PFA) != 0) { return 1; }
+		void* readerRet;
+		if(pthread_join(reader, &readerRet) != 0 || readerRet == NULL) { return 1; }
 		FuncDocInfo* temp;
 		while((temp = (FuncDocInfo*) dequeue(parseFileQ)) != NULL) {
 			if(temp->explanation != NULL) {
