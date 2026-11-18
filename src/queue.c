@@ -21,6 +21,9 @@ QUEUE* createQ() {
 
 	queue->front = NULL;
 	queue->back = NULL;
+	pthread_mutex_init(&(queue->LOCK), NULL);
+	pthread_cond_init(&(queue->COND_VAR), NULL);
+	queue->SIGNAL_FLAG = true;
 
 	return queue;
 }
@@ -49,15 +52,24 @@ int enqueue(QUEUE* queue, void* item) {
 	newItem->item = item;
 	newItem->next = NULL;
 
+	pthread_mutex_lock(&(queue->LOCK));
+
 	if(queue->front == NULL) {
 		queue->front = newItem;
 		queue->back = newItem;
 		newItem = NULL;
+		queue->SIGNAL_FLAG = false;
+		pthread_cond_signal(&(queue->COND_VAR));
+		pthread_mutex_unlock(&(queue->LOCK));
 		return 0;
 	}
 
 	((Item*) queue->back)->next = newItem;
 	queue->back = newItem;
+
+	queue->SIGNAL_FLAG = false;
+	pthread_cond_signal(&(queue->COND_VAR));
+	pthread_mutex_unlock(&(queue->LOCK));
 
 	return 0;
 }
@@ -81,15 +93,66 @@ void* dequeue(QUEUE* queue) {
 		return NULL;
 	}
 
+	pthread_mutex_lock(&(queue->LOCK));
+
 	void* retItem = ((Item*) queue->front)->item;
 
 	if(queue->front == queue->back) {
+		free(queue->front);
 		queue->front = NULL;
 		queue->back = NULL;
+		pthread_mutex_unlock(&(queue->LOCK));
 		return retItem;
 	}
 
-	queue->front = ((Item*) queue->front)->next;
+	Item* temp = ((Item*) queue->front)->next;
+	free(queue->front);
+	queue->front = temp;
+
+	pthread_mutex_unlock(&(queue->LOCK));
+
+	return retItem;
+}
+
+/*
+ * Explanation: dequeues the front of the queue and blocks while queue is empty
+ *
+ * Arguments:
+ * 	(queue) --> pointer to the queue
+ *
+ * Return:
+ *	Success --> pointer in the front of queue
+ *	Error	--> NULL
+*/
+void* blocking_dequeue(QUEUE* queue) {
+	if(queue == NULL) {
+		return NULL;
+	}
+
+	pthread_mutex_lock(&(queue->LOCK));
+
+	if(queue->front == NULL) {
+		while(queue->SIGNAL_FLAG) {
+			pthread_cond_wait(&queue->COND_VAR, &queue->LOCK);
+		}
+	}
+
+	void* retItem = ((Item*) queue->front)->item;
+
+	if(queue->front == queue->back) {
+		free(queue->front);
+		queue->front = NULL;
+		queue->back = NULL;
+		queue->SIGNAL_FLAG = true;
+		pthread_mutex_unlock(&(queue->LOCK));
+		return retItem;
+	}
+
+	Item* temp = ((Item*) queue->front)->next;
+	free(queue->front);
+	queue->front = temp;
+
+	pthread_mutex_unlock(&(queue->LOCK));
 
 	return retItem;
 }
@@ -112,6 +175,10 @@ void free_queue(QUEUE* queue) {
 		temp = NULL;
 	}
 
+	queue->front = NULL;
+	queue->back = NULL;
+	pthread_mutex_destroy(&(queue->LOCK));
+	pthread_cond_destroy(&(queue->COND_VAR));
 	free(queue);
 	queue = NULL;
 }
