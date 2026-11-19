@@ -16,24 +16,37 @@ int main() {
 		free_stack(&files);
 		return 1;
 	}
-	printf("\n");
+	int fileCount = get_stack_size(&files);
 
-	printf("poping files:\n");
-	printf("=======================================================================\n");
-	int testCount = 0;
+	QUEUE* jobQ = createQ();
+	pthread_t* readers = (pthread_t*) malloc(sizeof(pthread_t) * fileCount);
+	if(readers == NULL) {
+		return 1;
+	}
 	char* file;
+	int index = 0;
 	while((file = (char*) pop_stack(&files)) != NULL) {
-		printf("%s", file);
-		printf("\n=======================================================================\n\n");
-		QUEUE* parseFileQ = createQ();
-		if(parseFileQ == NULL) { return 1; }
-		ParseFileArgs PFA = { file, parseFileQ }; // might need to allocate this to the heap
-		pthread_t reader;
-		if(pthread_create(&reader, NULL, parseFile, &PFA) != 0) { return 1; }
-		void* readerRet;
-		if(pthread_join(reader, &readerRet) != 0 || readerRet == NULL) { return 1; }
+		ParseFileArgs* PFA = (ParseFileArgs*) malloc(sizeof(ParseFileArgs));
+		PFA->pathOfFile = file;
+		PFA->jobQ = jobQ;
+
+		printf("%s\n", file);
+		file = NULL;
+
+		if(pthread_create(&readers[index], NULL, parseFile, PFA) != 0) { return 1; }
+
+		index++;
+	}
+
+	printf("\ndequeueing jobs:\n");
+	for(int i = 0; i < fileCount; i++) {
+		printf("=======================================================================\n\n");
+
+		QUEUE* job = NULL;
+		if((job = (QUEUE*) blocking_dequeue(jobQ)) == NULL) { break; }
+
 		FuncDocInfo* temp;
-		while((temp = (FuncDocInfo*) dequeue(parseFileQ)) != NULL) {
+		while((temp = (FuncDocInfo*) dequeue(job)) != NULL) {
 			if(temp->explanation != NULL) {
 				printf("Explanation = %s", temp->explanation);
 				free(temp->explanation);
@@ -85,6 +98,7 @@ int main() {
 
 			if(temp->relativeFilePath != NULL) {
 				printf("relativeFilePath = %s\n", temp->relativeFilePath);
+				file = temp->relativeFilePath;
 			}
 
 			free(temp);
@@ -92,16 +106,29 @@ int main() {
 
 			printf("\n");
 		}
+
 		free(file);
 		file = NULL;
-		free_queue(parseFileQ);
-		parseFileQ = NULL;
-		printf("=======================================================================\n");
-		testCount++;
-	}
-	printf("\nnumber of files: %d\n", testCount);
+		free_queue(job);
+		job = NULL;
 
+	}
+
+	printf("=======================================================================\n");
+	printf("\nnumber of files: %d\n", fileCount);
+
+	for(int i = 0; i < fileCount; i++) {
+		void* readerRet;
+		if(pthread_join(readers[i], &readerRet) != 0 || readerRet == NULL) { return 1; }
+		free(readerRet);
+	}
+
+	free(readers);
+	readers = NULL;
 	free_stack(&files);
+	files = NULL;
+	free_queue(jobQ);
+	jobQ = NULL;
 
 	return 0;
 }

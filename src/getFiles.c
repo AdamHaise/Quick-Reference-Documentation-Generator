@@ -75,7 +75,6 @@ int getFiles(char* dirName, STACK* files) {
 				return -1;
 			}
 
-			printf("%s\n", dirEntName);
 			dirEntName = NULL;
 		}
 	}

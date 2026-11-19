@@ -14,7 +14,7 @@
 // ParseFileArgs struct
 typedef struct {
 	char* pathOfFile;
-	QUEUE* queue;
+	QUEUE* jobQ;
 } ParseFileArgs;
 
 // Function Declarations

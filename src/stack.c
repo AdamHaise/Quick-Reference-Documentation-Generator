@@ -75,6 +75,32 @@ void* pop_stack(STACK* stack) {
 }
 
 /*
+ * Explanation: gets the size of the stack
+ *
+ * Arguments:
+ * 	(stack) --> pointer to the stack pointer
+ *
+ * Return:
+ *	Success --> int size of stack
+ *	Error	--> -1
+*/
+int get_stack_size(STACK* stack) {
+	Item* HEAD = (Item*) *stack;
+
+	if(HEAD == NULL) {
+		return -1;
+	}
+
+	int count = 0;
+	while(HEAD != NULL) {
+		HEAD = HEAD->next;
+		count++;
+	}
+
+	return count;
+}
+
+/*
  * Explanation: frees up the allocated memory still in the stack
  *
  * Arguments:

@@ -1,6 +1,41 @@
 #include "parseFile.h"
 
 /*
+ * Explanation: creates a new FuncDocInfo struct with only the relativeFilePath filled in
+ *
+ * Arguments:
+ * 	(pathOfFile) --> char pointer of the relative file path
+ *
+ * Return:
+ *	Success --> FuncDocInfo pointer
+ *	Error	--> NULL
+*/
+FuncDocInfo* createFDI(char* pathOfFile) {
+	FuncDocInfo* FDI = (FuncDocInfo*) malloc(sizeof(FuncDocInfo));
+	if(FDI == NULL) {
+		fprintf(stderr, "Failed to malloc() for FuncDocInfo*\n");
+		return NULL;
+	}
+
+	FDI->explanation = NULL;
+	for(int i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
+		(FDI->args)[i] = NULL;
+	}
+	for(int i = 0;
+	    i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0]));
+	    i++) {
+		(FDI->argsExplanation)[i] = NULL;
+	}
+	FDI->retSuccess = NULL;
+	FDI->retError = NULL;
+	FDI->note = NULL;
+	FDI->funcDeclaration = NULL;
+	FDI->relativeFilePath = pathOfFile;
+
+	return FDI;
+}
+
+/*
  * Explanation: breaks down the functions comments in file to FuncDocInfo structs and enqueues them
  *
  * Arguments:
@@ -12,7 +47,8 @@
 */
 void* parseFile(void* arg) {
 	char* pathOfFile = ((ParseFileArgs*) arg)->pathOfFile;
-	QUEUE* queue = ((ParseFileArgs*) arg)->queue;
+	QUEUE* jobQ = ((ParseFileArgs*) arg)->jobQ;
+	QUEUE* queue = createQ();
 
 	FILE* file;
 	if((file = fopen(pathOfFile, "r")) == NULL) {
@@ -21,32 +57,16 @@ void* parseFile(void* arg) {
 	}
 
 	char lineBuf[1024];
-	FuncDocInfo* FDI;
+	FuncDocInfo* FDI = NULL;
 	bool isComment = false;
 	void* readingFileStatus = arg;
 	while(fgets(lineBuf, sizeof(lineBuf), file) != NULL) {
 		if(lineBuf[0] == '/' && lineBuf[1] == '*') {
-			FDI = (FuncDocInfo*) malloc(sizeof(FuncDocInfo));
+			FDI = createFDI(pathOfFile);
 			if(FDI == NULL) {
-				fprintf(stderr, "Failed to malloc() for FuncDocInfo*\n");
 				readingFileStatus = NULL;
 				break;
 			}
-
-			FDI->explanation = NULL;
-			for(int i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
-				(FDI->args)[i] = NULL;
-			}
-			for(int i = 0;
-			    i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0]));
-			    i++) {
-				(FDI->argsExplanation)[i] = NULL;
-			}
-			FDI->retSuccess = NULL;
-			FDI->retError = NULL;
-			FDI->note = NULL;
-			FDI->funcDeclaration = NULL;
-			FDI->relativeFilePath = pathOfFile;
 
 			isComment = true;
 		}
@@ -243,6 +263,27 @@ void* parseFile(void* arg) {
 	if(fclose(file) != 0) {
 		fprintf(stderr, "Failed to fclose() --> %s\n", pathOfFile);
 		return NULL;
+	}
+
+	if(readingFileStatus == NULL) {
+		return readingFileStatus;
+	}
+
+	if(!isQEmpty(queue)) {
+		enqueue(jobQ, queue);
+	} else {
+		FDI = createFDI(pathOfFile);
+		if(FDI == NULL) {
+			return NULL;
+		}
+
+		if(enqueue(queue, FDI) == -1) {
+			return NULL;
+		}
+
+		if(enqueue(jobQ, queue) == -1) {
+			return NULL;
+		}
 	}
 
 	return readingFileStatus;

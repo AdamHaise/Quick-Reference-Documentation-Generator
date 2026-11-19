@@ -158,6 +158,24 @@ void* blocking_dequeue(QUEUE* queue) {
 }
 
 /*
+ * Explanation: check if the queue is empty
+ *
+ * Arguments:
+ * 	(queue) --> pointer to the queue
+ *
+ * Return:
+ *	Success --> 1
+ *	Error	--> 0
+*/
+int isQEmpty(QUEUE* queue) {
+	if(queue->front == NULL) {
+		return 1;
+	}
+	
+	return 0;
+}
+
+/*
  * Explanation: frees up items still in the queue and frees the queue itself
  *
  * Arguments:

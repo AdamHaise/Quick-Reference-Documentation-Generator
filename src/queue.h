@@ -24,6 +24,8 @@ void* dequeue(QUEUE* queue);
 
 void* blocking_dequeue(QUEUE* queue);
 
+int isQEmpty(QUEUE* queue);
+
 void free_queue(QUEUE* queue);
 
 #endif
