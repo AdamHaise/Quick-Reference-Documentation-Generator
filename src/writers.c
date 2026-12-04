@@ -58,6 +58,48 @@ static void* FullDocWriter(void* arg) {
 	return NULL;
 }
 
+static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
+	if(FDI->explanation != NULL) {
+		printf("Explanation = %s\n", FDI->explanation); // REMOVE LATER
+		free(FDI->explanation);
+		FDI->explanation = NULL;
+	}
+
+	for(int i = 0; i < 20; i++) {
+		if(FDI->args[i] == NULL || FDI->argsExplanation[i] == NULL) {
+			break;
+		}
+		free(FDI->args[i]);
+		FDI->args[i] = NULL;
+		free(FDI->argsExplanation[i]);
+		FDI->argsExplanation[i] = NULL;
+	}
+
+	if(FDI->retSuccess != NULL) {
+		free(FDI->retSuccess);
+		FDI->retSuccess = NULL;
+	}
+
+	if(FDI->retError != NULL) {
+		free(FDI->retError);
+		FDI->retError = NULL;
+	}
+
+	if(FDI->note != NULL) {
+		free(FDI->note);
+		FDI->note = NULL;
+	}
+
+	if(FDI->funcDeclaration != NULL) {
+		free(FDI->funcDeclaration);
+		FDI->funcDeclaration = NULL;
+	}
+
+	free(FDI);
+	FDI = NULL;
+}
+
+#include <unistd.h> // REMOVE LATER
 void* writerHandler(void* arg) {
 	QUEUE* jobQ = ((WriterHandlerArgs*) arg)->jobQ;
 	int fileCount = ((WriterHandlerArgs*) arg)->fileCount;
@@ -152,7 +194,7 @@ void* writerHandler(void* arg) {
 
 	// job processing
 	printf("dequeueing jobs:\n");
-	char* file = NULL; // probably need to REMOVE LATER
+	char* file = NULL;
 	for(int i = 0; i < fileCount; i++) {
 		printf("=======================================================================\n\n");
 
@@ -161,21 +203,34 @@ void* writerHandler(void* arg) {
 
 		FuncDocInfo* temp;
 		while((temp = (FuncDocInfo*) dequeue(job)) != NULL) {
+			// grabing the relative file path char* to free after the job is done
+			if(temp->relativeFilePath != NULL) {
+				file = temp->relativeFilePath;
+			}
+
+			// puts current FuncDocInfo pointer in pipe for writers
 			*AddrForPipe = temp;
 
+			// handling atomic logic for writers
 			pthread_mutex_unlock(&QUICK_LOCK);
 			pthread_mutex_unlock(&FULL_LOCK);
+
+			// NEED A SIGNAL OR CONDITIONAL VARIABLE HERE TO
+			// ALLOW WRITERS TO GRAB LOCKS
+			//sleep(1); // REMOVE LATER
 
 			pthread_mutex_lock(&QUICK_LOCK);
 			pthread_mutex_lock(&FULL_LOCK);
 
 			pthread_barrier_wait(&BARRIER);
 
-			// make a clean up function for temp
+			// cleaning up current FuncDocInfo struct
+			FuncDocInfo_Cleaner(temp);
 		}
 
-		free(file); // need to work with clean up function for temp
-		file = NULL; // need to work with clean up function for temp
+		printf("relativeFilePath = %s\n\n", file); // REMOVE LATER
+		free(file);
+		file = NULL;
 		free_queue(job);
 		job = NULL;
 
