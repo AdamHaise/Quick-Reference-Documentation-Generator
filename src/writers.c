@@ -17,6 +17,8 @@ static void* QuickDocWriter(void* arg) {
 	pthread_mutex_lock(WA->LOCK);
 
 	while(*(WA->PIPE) != NULL) {
+		pthread_barrier_wait(WA->BARRIER);
+
 		//handle data in pipe
 
 		pthread_mutex_unlock(WA->LOCK);
@@ -46,6 +48,8 @@ static void* FullDocWriter(void* arg) {
 	pthread_mutex_lock(WA->LOCK);
 
 	while(*(WA->PIPE) != NULL) {
+		pthread_barrier_wait(WA->BARRIER);
+
 		//handle data in pipe
 
 		pthread_mutex_unlock(WA->LOCK);
@@ -214,6 +218,8 @@ void* writerHandler(void* arg) {
 			// handling atomic logic for writers
 			pthread_mutex_unlock(&QUICK_LOCK);
 			pthread_mutex_unlock(&FULL_LOCK);
+
+			pthread_barrier_wait(&BARRIER);
 
 			// NEED A SIGNAL OR CONDITIONAL VARIABLE HERE TO
 			// ALLOW WRITERS TO GRAB LOCKS
