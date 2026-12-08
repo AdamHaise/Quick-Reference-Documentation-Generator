@@ -8,6 +8,7 @@
 // Custom C Libraries
 #include "queue.h"
 #include "FuncDocInfo.h"
+#include "hashtable.h"
 
 // Argument Structs
 typedef struct {

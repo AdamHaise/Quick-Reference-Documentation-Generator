@@ -2,6 +2,7 @@
 #define HASHTABLE_H
 
 // Standard C Libraries
+#include <stdlib.h>
 #include <stdbool.h>
 
 // Hash Table Struct

@@ -3,7 +3,7 @@
 #define DEFAULT_HASHTABLE_SIZE 1024
 
 // Item Struct
-static typedef struct Item {
+typedef struct Item {
 	void* value;
 	struct Item* next;
 } Item;
@@ -24,7 +24,7 @@ HashTable* create_HashTable() {
 	if(ht == NULL) return NULL;
 
 	// generating the table memory
-	Item* table = (Item*) malloc(sizeof(Item) * DEFAULT_HASHTABLE_SIZE);
+	Item** table = (Item**) malloc(sizeof(Item*) * DEFAULT_HASHTABLE_SIZE);
 	if(table == NULL) return NULL;
 
 	for(int i = 0; i < DEFAULT_HASHTABLE_SIZE; i++) {
@@ -69,8 +69,8 @@ bool exists_HashTable(HashTable* ht, void* value) {
 	unsigned long long hash = hash_HashTable(ht, value);
 
 	// checking if value exists
-	if(ht->table[hash] != NULL) {
-		Item* temp = ht->table[hash];
+	if(((Item**) ht->table)[hash] != NULL) {
+		Item* temp = ((Item**) ht->table)[hash];
 
 		if(temp->value == value) return true;
 
@@ -109,8 +109,8 @@ int insert_HashTable(HashTable* ht, void* value) {
 	item->next = NULL;
 
 	// checking for collisions and inserting the value
-	if(ht->table[hash] != NULL) {
-		Item* temp = ht->table[hash];
+	if(((Item**) ht->table)[hash] != NULL) {
+		Item* temp = ((Item**) ht->table)[hash];
 
 		while(temp->next != NULL) {
 			temp = temp->next;
@@ -119,7 +119,7 @@ int insert_HashTable(HashTable* ht, void* value) {
 		temp->next = item;
 
 	} else {
-		ht->table[hash] = item;
+		((Item**) ht->table)[hash] = item;
 	}
 
 	return 0;
@@ -135,13 +135,13 @@ int insert_HashTable(HashTable* ht, void* value) {
 */
 void clean_HashTable(HashTable* ht) {
 	for(unsigned long long i = 0; i < ht->length; i++) {
-		Item* curr = ht->table[i];
+		Item* curr = ((Item**) ht->table)[i];
 		while(curr != NULL) {
 			Item* next = curr->next;
 			free(curr);
 			curr = next;
 		}
-		ht->table[i] = NULL;
+		((Item**) ht->table)[i] = NULL;
 	}
 
 	free(ht->table);

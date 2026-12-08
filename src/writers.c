@@ -103,10 +103,16 @@ static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
 	FDI = NULL;
 }
 
-#include <unistd.h> // REMOVE LATER
 void* writerHandler(void* arg) {
 	QUEUE* jobQ = ((WriterHandlerArgs*) arg)->jobQ;
 	int fileCount = ((WriterHandlerArgs*) arg)->fileCount;
+
+	// creating hash tables for checking previous insertions
+	HashTable* QUICK_HT = create_HashTable();
+	HashTable* FULL_HT = create_HashTable();
+
+	clean_HashTable(QUICK_HT);
+	clean_HashTable(FULL_HT);
 
 	// creating thread controls
 	pthread_mutex_t QUICK_LOCK;
@@ -220,10 +226,6 @@ void* writerHandler(void* arg) {
 			pthread_mutex_unlock(&FULL_LOCK);
 
 			pthread_barrier_wait(&BARRIER);
-
-			// NEED A SIGNAL OR CONDITIONAL VARIABLE HERE TO
-			// ALLOW WRITERS TO GRAB LOCKS
-			//sleep(1); // REMOVE LATER
 
 			pthread_mutex_lock(&QUICK_LOCK);
 			pthread_mutex_lock(&FULL_LOCK);
