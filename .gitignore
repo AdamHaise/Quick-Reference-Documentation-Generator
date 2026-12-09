@@ -3,3 +3,6 @@ testCodeFiles/
 
 # where build binary goes
 build/
+
+# where program output goes
+Quick-Reference-Documentation/

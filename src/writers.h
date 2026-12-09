@@ -3,12 +3,14 @@
 
 // Standard C Libraries
 #include <stdio.h>
+#include <errno.h>
+#include <unistd.h>
+#include <sys/stat.h>
 #include <pthread.h>
 
 // Custom C Libraries
 #include "queue.h"
 #include "FuncDocInfo.h"
-#include "hashtable.h"
 
 // Argument Structs
 typedef struct {

@@ -20,6 +20,10 @@ static void* QuickDocWriter(void* arg) {
 		pthread_barrier_wait(WA->BARRIER);
 
 		//handle data in pipe
+		FuncDocInfo* curr = (FuncDocInfo*) *(WA->PIPE);
+		if(curr->explanation != NULL) {
+			printf("Explanation = %s\n", curr->explanation); // REMOVE LATER
+		}
 
 		pthread_mutex_unlock(WA->LOCK);
 
@@ -64,7 +68,7 @@ static void* FullDocWriter(void* arg) {
 
 static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
 	if(FDI->explanation != NULL) {
-		printf("Explanation = %s\n", FDI->explanation); // REMOVE LATER
+		//printf("Explanation = %s\n", FDI->explanation); // REMOVE LATER
 		free(FDI->explanation);
 		FDI->explanation = NULL;
 	}
@@ -107,12 +111,34 @@ void* writerHandler(void* arg) {
 	QUEUE* jobQ = ((WriterHandlerArgs*) arg)->jobQ;
 	int fileCount = ((WriterHandlerArgs*) arg)->fileCount;
 
-	// creating hash tables for checking previous insertions
-	HashTable* QUICK_HT = create_HashTable();
-	HashTable* FULL_HT = create_HashTable();
+	// QUICK and FULL doc file checking/creation
+	if(mkdir("./Quick-Reference-Documentation", 0775) == -1 && errno != EEXIST) {
+		return NULL;
+	}
 
-	clean_HashTable(QUICK_HT);
-	clean_HashTable(FULL_HT);
+	if(access("./Quick-Reference-Documentation/Quick_Doc.txt", F_OK) == -1) {
+		FILE* fptr;
+		// close newly created file if there wasn't an error
+		if((fptr = fopen("./Quick-Reference-Documentation/Quick_Doc.txt", "w")) != NULL) {
+			fclose(fptr);
+			fptr = NULL;
+		} else {
+			// there was an error opening the file
+			return NULL;
+		}
+	}
+
+	if(access("./Quick-Reference-Documentation/Full_Doc.txt", F_OK) == -1) {
+		FILE* fptr;
+		// close newly created file if there wasn't an error
+		if((fptr = fopen("./Quick-Reference-Documentation/Full_Doc.txt", "w")) != NULL) {
+			fclose(fptr);
+			fptr = NULL;
+		} else {
+			// there was an error opening the file
+			return NULL;
+		}
+	}
 
 	// creating thread controls
 	pthread_mutex_t QUICK_LOCK;
