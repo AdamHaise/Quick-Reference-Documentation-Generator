@@ -22,13 +22,21 @@ main: clean
 # just cleans build directory
 clean:
 	@echo '======================================================='
-	@echo '============        Cleaning Build        ============='
+	@echo '=================   Cleaning Build   =================='
 	@echo '======================================================='
 	@echo
 	@rm -fv build/$(BIN)
 	@echo
 
+clean_output:
+	@echo '======================================================='
+	@echo '=================   Cleaning Output  =================='
+	@echo '======================================================='
+	@echo
+	@rm -rv Quick-Reference-Documentation
+
 help:
 	@printf '%-20s # builds binary\n' 'make'
 	@printf '%-20s # builds binary\n' 'make main'
 	@printf '%-20s # cleans up build\n' 'make clean'
+	@printf '%-20s # cleans up output\n' 'make clean_output'

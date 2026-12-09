@@ -15,6 +15,7 @@
 // Argument Structs
 typedef struct {
 	FuncDocInfo** PIPE;
+	FILE* file;
 	pthread_mutex_t* LOCK;
 	pthread_barrier_t* BARRIER;
 } WriterArgs;

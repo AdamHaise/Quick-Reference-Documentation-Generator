@@ -241,9 +241,12 @@ void* parseFile(void* arg) {
 				break;
 			}
 
-			if(*(lineEnder + 1) != '\n' || *(lineEnder + 1) != '\0') {
-				*(lineEnder + 1) = '\n';
-				*(lineEnder + 2) = '\0';
+			//if(*(lineEnder + 1) != '\n' || *(lineEnder + 1) != '\0') {
+			//	*(lineEnder + 1) = '\n';
+			//	*(lineEnder + 2) = '\0';
+			//}
+			if(*(lineEnder + 1) != '\0') {
+				*(lineEnder + 1) = '\0';
 			}
 			lineEnder = NULL;
 
