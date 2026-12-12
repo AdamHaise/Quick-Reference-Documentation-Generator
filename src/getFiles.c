@@ -102,6 +102,8 @@ int getFiles(char* dirName, STACK* files) {
 		if(getFiles(nextDir, files) == -1) {
 			return -1;
 		}
+		free(nextDir);
+		nextDir = NULL;
 	}
 
 	// clean local stack

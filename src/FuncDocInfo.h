@@ -10,7 +10,7 @@ typedef struct {
 	char* retError;
 	char* note;
 	char* funcDeclaration;
-	char* relativeFilePath; // be careful when freeing because the same pointer is used by every struct in the file queue
+	char* relativeFilePath;
 } FuncDocInfo;
 
 #endif

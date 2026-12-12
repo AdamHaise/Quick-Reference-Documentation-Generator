@@ -1,25 +1,24 @@
 #include "writers.h"
 
+/*
+ * Explanation: writer thread function that writes to the quick doc
+ *
+ * Arguments:
+ * 	(arg) --> pointer to passed WriterArgs struct
+ *
+ * Return:
+ *	Success --> NULL
+*/
 static void* QuickDocWriter(void* arg) {
 	WriterArgs* WA = (WriterArgs*) arg;
-	//printf(
-	//	"\nQuick Writer:"
-	//	"WA->PIPE = %p\n"
-	//	"*(WA->PIPE) = %p\n"
-	//	"WA->LOCK = %p\n"
-	//	"WA->BARRIER = %p\n\n",
-	//	WA->PIPE,
-	//	*(WA->PIPE),
-	//	WA->LOCK,
-	//	WA->BARRIER
-	//);
 
+	// gets lock from writer handler
 	pthread_mutex_lock(WA->LOCK);
 
 	while(*(WA->PIPE) != NULL) {
 		pthread_barrier_wait(WA->BARRIER);
 
-		//handle data in pipe
+		//handles data in pipe and puts it in the file
 		FuncDocInfo* curr = (FuncDocInfo*) *(WA->PIPE);
 		if(curr->funcDeclaration != NULL && curr->relativeFilePath != NULL) {
 			fprintf(
@@ -41,26 +40,25 @@ static void* QuickDocWriter(void* arg) {
 	return NULL;
 }
 
+/*
+ * Explanation: writer thread function that writes to the full doc
+ *
+ * Arguments:
+ * 	(arg) --> pointer to passed WriterArgs struct
+ *
+ * Return:
+ *	Success --> NULL
+*/
 static void* FullDocWriter(void* arg) {
 	WriterArgs* WA = (WriterArgs*) arg;
-	//printf(
-	//	"\nFull Writer:"
-	//	"WA->PIPE = %p\n"
-	//	"*(WA->PIPE) = %p\n"
-	//	"WA->LOCK = %p\n"
-	//	"WA->BARRIER = %p\n\n",
-	//	WA->PIPE,
-	//	*(WA->PIPE),
-	//	WA->LOCK,
-	//	WA->BARRIER
-	//);
 
+	// gets lock from writer handler
 	pthread_mutex_lock(WA->LOCK);
 
 	while(*(WA->PIPE) != NULL) {
 		pthread_barrier_wait(WA->BARRIER);
 
-		//handle data in pipe
+		//handles data in pipe and puts it in the file
 		FuncDocInfo* curr = (FuncDocInfo*) *(WA->PIPE);
 		if(curr->funcDeclaration != NULL) {
 			fprintf(WA->file, "%s\n", curr->funcDeclaration);
@@ -114,9 +112,14 @@ static void* FullDocWriter(void* arg) {
 	return NULL;
 }
 
+/*
+ * Explanation: cleans the passed FuncDocInfo pointer
+ *
+ * Arguments:
+ * 	(FDI) --> pointer to passed FuncDocInfo struct
+*/
 static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
 	if(FDI->explanation != NULL) {
-		//printf("Explanation = %s\n", FDI->explanation); // REMOVE LATER
 		free(FDI->explanation);
 		FDI->explanation = NULL;
 	}
@@ -155,6 +158,15 @@ static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
 	FDI = NULL;
 }
 
+/*
+ * Explanation: writer handler thread function that manages the writer threads
+ *
+ * Arguments:
+ * 	(arg) --> pointer to passed WriterHandlerArgs struct
+ *
+ * Return:
+ *	Success --> NULL
+*/
 void* writerHandler(void* arg) {
 	QUEUE* jobQ = ((WriterHandlerArgs*) arg)->jobQ;
 	int fileCount = ((WriterHandlerArgs*) arg)->fileCount;
@@ -175,30 +187,6 @@ void* writerHandler(void* arg) {
 		QUICK_FILE = NULL;
 		return NULL;
 	}
-
-	//if(access("./Quick-Reference-Documentation/Quick_Doc.txt", F_OK) == -1) {
-	//	FILE* fptr;
-	//	// close newly created file if there wasn't an error
-	//	if((fptr = fopen("./Quick-Reference-Documentation/Quick_Doc.txt", "w")) != NULL) {
-	//		fclose(fptr);
-	//		fptr = NULL;
-	//	} else {
-	//		// there was an error opening the file
-	//		return NULL;
-	//	}
-	//}
-
-	//if(access("./Quick-Reference-Documentation/Full_Doc.txt", F_OK) == -1) {
-	//	FILE* fptr;
-	//	// close newly created file if there wasn't an error
-	//	if((fptr = fopen("./Quick-Reference-Documentation/Full_Doc.txt", "w")) != NULL) {
-	//		fclose(fptr);
-	//		fptr = NULL;
-	//	} else {
-	//		// there was an error opening the file
-	//		return NULL;
-	//	}
-	//}
 
 	// creating thread controls
 	pthread_mutex_t QUICK_LOCK;
@@ -252,12 +240,6 @@ void* writerHandler(void* arg) {
 		pthread_barrier_destroy(&BARRIER);
 		return NULL;
 	}
-
-	//printf("\n\nWriter Handler:\n");
-	//printf("AddrForPipe = %p\n*AddrForPipe = %p\n", AddrForPipe, *AddrForPipe);
-	//printf("&QUICK_LOCK = %p\n", &QUICK_LOCK);
-	//printf("&FULL_LOCK = %p\n", &FULL_LOCK);
-	//printf("&BARRIER = %p\n\n\n", &BARRIER);
 
 	QUICK_WA->PIPE = AddrForPipe;
 	QUICK_WA->file = QUICK_FILE;
