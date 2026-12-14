@@ -6,7 +6,6 @@
 int main() {
 	// Directory traversal
 	STACK files = NULL;
-	//printf("Files Found:\n");
 	if(getFiles(".", &files) == -1) {
 		// clean up on error
 		void* item;
@@ -17,6 +16,8 @@ int main() {
 		free_stack(&files);
 		return 1;
 	}
+
+	// getting the number of files to be processed
 	int fileCount = get_stack_size(&files);
 
 	// creating job queue

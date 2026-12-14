@@ -18,14 +18,9 @@ FuncDocInfo* createFDI(char* pathOfFile) {
 	}
 
 	FDI->explanation = NULL;
-	for(int i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
-		(FDI->args)[i] = NULL;
-	}
-	for(int i = 0;
-	    i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0]));
-	    i++) {
-		(FDI->argsExplanation)[i] = NULL;
-	}
+	FDI->args = NULL;
+	FDI->argsExplanation = NULL;
+	FDI->argsLength = 0;
 	FDI->retSuccess = NULL;
 	FDI->retError = NULL;
 	FDI->note = NULL;
@@ -136,12 +131,9 @@ void* parseFile(void* arg) {
 					i++;
 				}
 				argsBuf[i] = '\0';
-				for(i = 0; i < (sizeof(FDI->args) / sizeof((FDI->args)[0])); i++) {
-					if((FDI->args)[i] == NULL) {
-						(FDI->args)[i] = argsBuf;
-						break;
-					}
-				}
+				FDI->argsLength++;
+				FDI->args = (char**) reallocarray(FDI->args, FDI->argsLength, sizeof(char*));
+				FDI->args[FDI->argsLength - 1] = argsBuf;
 				argsBuf = NULL;
 
 				keyword = strcasestr(keyword, ">");
@@ -153,14 +145,12 @@ void* parseFile(void* arg) {
 					break;
 				}
 				strcpy(argsExplanationBuf, keyword + 2);
-				for(i = 0;
-				    i < (sizeof(FDI->argsExplanation) / sizeof((FDI->argsExplanation)[0]));
-				    i++) {
-					if((FDI->argsExplanation)[i] == NULL) {
-						(FDI->argsExplanation)[i] = argsExplanationBuf;
-						break;
-					}
-				}
+				FDI->argsExplanation = (char**) reallocarray(
+									FDI->argsExplanation,
+									FDI->argsLength,
+									sizeof(char*)
+				);
+				FDI->argsExplanation[FDI->argsLength - 1] = argsExplanationBuf;
 				argsExplanationBuf = NULL;
 			}
 			if(ret == NULL) {

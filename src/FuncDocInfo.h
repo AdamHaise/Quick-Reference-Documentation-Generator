@@ -4,8 +4,9 @@
 // FuncDocInfo Struct
 typedef struct {
 	char* explanation;
-	char* args[20];
-	char* argsExplanation[20];
+	char** args;
+	char** argsExplanation;
+	int argsLength;
 	char* retSuccess;
 	char* retError;
 	char* note;

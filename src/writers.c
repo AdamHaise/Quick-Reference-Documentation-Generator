@@ -67,9 +67,9 @@ static void* FullDocWriter(void* arg) {
 				fprintf(WA->file, "\tExplanation: %s", curr->explanation);
 			}
 
-			if(curr->args[0] != NULL && curr->argsExplanation[0] != NULL) {
+			if(curr->args != NULL && curr->argsExplanation != NULL) {
 				fprintf(WA->file, "\tArgument(s):\n");
-				for(int i = 0; i < 20; i++) {
+				for(int i = 0; i < curr->argsLength; i++) {
 					if(curr->args[i] == NULL || curr->argsExplanation[i] == NULL) {
 						break;
 					}
@@ -124,14 +124,20 @@ static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
 		FDI->explanation = NULL;
 	}
 
-	for(int i = 0; i < 20; i++) {
-		if(FDI->args[i] == NULL || FDI->argsExplanation[i] == NULL) {
-			break;
+	if(FDI->args != NULL && FDI->argsExplanation != NULL) {
+		for(int i = 0; i < FDI->argsLength; i++) {
+			if(FDI->args[i] == NULL || FDI->argsExplanation[i] == NULL) {
+				break;
+			}
+			free(FDI->args[i]);
+			FDI->args[i] = NULL;
+			free(FDI->argsExplanation[i]);
+			FDI->argsExplanation[i] = NULL;
 		}
-		free(FDI->args[i]);
-		FDI->args[i] = NULL;
-		free(FDI->argsExplanation[i]);
-		FDI->argsExplanation[i] = NULL;
+		free(FDI->args);
+		FDI->args = NULL;
+		free(FDI->argsExplanation);
+		FDI->argsExplanation = NULL;
 	}
 
 	if(FDI->retSuccess != NULL) {
