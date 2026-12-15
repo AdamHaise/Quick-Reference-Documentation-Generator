@@ -165,6 +165,64 @@ static void FuncDocInfo_Cleaner(FuncDocInfo* FDI) {
 }
 
 /*
+ * Explanation: handles variable clean up for the writer handler function
+ *
+ * Arguments:
+ * 	(QUICK_FILE) --> pointer to file pointer
+ * 	(FULL_FILE) --> pointer to file pointer
+ * 	(AddrForPipe) --> pointer to FuncDocInfo double pointer
+ * 	(QUICK_WA) --> pointer to WriterArgs pointer
+ * 	(FULL_WA) --> pointer to WriterArgs pointer
+ * 	(QUICK_LOCK) --> pointer to pthread_mutex_t variable
+ * 	(FULL_LOCK) --> pointer to pthread_mutex_t variable
+ * 	(BARRIER) --> pointer to pthread_barrier_t variable
+ *
+ * Note: need to make sure that the mutex locks are unlocked before calling this function to clean them up
+*/
+static void writerHandler_cleaner(FILE** QUICK_FILE, FILE** FULL_FILE, FuncDocInfo*** AddrForPipe, WriterArgs** QUICK_WA, WriterArgs** FULL_WA, pthread_mutex_t* QUICK_LOCK, pthread_mutex_t* FULL_LOCK, pthread_barrier_t* BARRIER) {
+	// closing the files
+	if(QUICK_FILE != NULL && *QUICK_FILE != NULL) {
+		fclose(*QUICK_FILE);
+		*QUICK_FILE = NULL;
+	}
+
+	if(FULL_FILE != NULL && *FULL_FILE != NULL) {
+		fclose(*FULL_FILE);
+		*FULL_FILE = NULL;
+	}
+
+	// freeing the pipe itself
+	if(AddrForPipe != NULL) {
+		free(*AddrForPipe);
+		*AddrForPipe = NULL;
+	}
+
+	// freeing the writer arg structs
+	if(QUICK_WA != NULL) {
+		free(*QUICK_WA);
+		*QUICK_WA = NULL;
+	}
+
+	if(FULL_WA != NULL) {
+		free(*FULL_WA);
+		*FULL_WA = NULL;
+	}
+
+	// destroying the pthread logic variables
+	if(QUICK_LOCK != NULL) {
+		pthread_mutex_destroy(QUICK_LOCK);
+	}
+
+	if(FULL_LOCK != NULL) {
+		pthread_mutex_destroy(FULL_LOCK);
+	}
+
+	if(BARRIER != NULL) {
+		pthread_barrier_destroy(BARRIER);
+	}
+}
+
+/*
  * Explanation: writer handler thread function that manages the writer threads
  *
  * Arguments:
@@ -189,8 +247,8 @@ void* writerHandler(void* arg) {
 
 	FILE* FULL_FILE = fopen("./Quick-Reference-Documentation/Full_Doc.txt", "w");
 	if(FULL_FILE == NULL) {
-		fclose(QUICK_FILE);
-		QUICK_FILE = NULL;
+		writerHandler_cleaner(&QUICK_FILE, NULL, NULL, NULL,
+				      NULL, NULL, NULL, NULL);
 		return NULL;
 	}
 
@@ -206,44 +264,23 @@ void* writerHandler(void* arg) {
 	// creating args for writers
 	FuncDocInfo** AddrForPipe = (FuncDocInfo**) malloc(sizeof(FuncDocInfo*));
 	if(AddrForPipe == NULL) {
-		fclose(QUICK_FILE);
-		QUICK_FILE = NULL;
-		fclose(FULL_FILE);
-		FULL_FILE = NULL;
-		pthread_mutex_destroy(&QUICK_LOCK);
-		pthread_mutex_destroy(&FULL_LOCK);
-		pthread_barrier_destroy(&BARRIER);
+		writerHandler_cleaner(&QUICK_FILE, &FULL_FILE, NULL, NULL,
+				      NULL, &QUICK_LOCK, &FULL_LOCK, &BARRIER);
 		return NULL;
 	}
 	*AddrForPipe = NULL;
 
 	WriterArgs* QUICK_WA = (WriterArgs*) malloc(sizeof(WriterArgs));
 	if(QUICK_WA == NULL) {
-		fclose(QUICK_FILE);
-		QUICK_FILE = NULL;
-		fclose(FULL_FILE);
-		FULL_FILE = NULL;
-		free(AddrForPipe);
-		AddrForPipe = NULL;
-		pthread_mutex_destroy(&QUICK_LOCK);
-		pthread_mutex_destroy(&FULL_LOCK);
-		pthread_barrier_destroy(&BARRIER);
+		writerHandler_cleaner(&QUICK_FILE, &FULL_FILE, &AddrForPipe, NULL,
+				      NULL, &QUICK_LOCK, &FULL_LOCK, &BARRIER);
 		return NULL;
 	}
 
 	WriterArgs* FULL_WA = (WriterArgs*) malloc(sizeof(WriterArgs));
 	if(FULL_WA == NULL) {
-		fclose(QUICK_FILE);
-		QUICK_FILE = NULL;
-		fclose(FULL_FILE);
-		FULL_FILE = NULL;
-		free(AddrForPipe);
-		AddrForPipe = NULL;
-		free(QUICK_WA);
-		QUICK_WA = NULL;
-		pthread_mutex_destroy(&QUICK_LOCK);
-		pthread_mutex_destroy(&FULL_LOCK);
-		pthread_barrier_destroy(&BARRIER);
+		writerHandler_cleaner(&QUICK_FILE, &FULL_FILE, &AddrForPipe, &QUICK_WA,
+				      NULL, &QUICK_LOCK, &FULL_LOCK, &BARRIER);
 		return NULL;
 	}
 
@@ -265,36 +302,18 @@ void* writerHandler(void* arg) {
 	pthread_t QUICK_Writer;
 	pthread_t FULL_Writer;
 	if(pthread_create(&QUICK_Writer, NULL, QuickDocWriter, QUICK_WA) != 0) {
-		fclose(QUICK_FILE);
-		QUICK_FILE = NULL;
-		fclose(FULL_FILE);
-		FULL_FILE = NULL;
-		free(AddrForPipe);
-		AddrForPipe = NULL;
-		free(QUICK_WA);
-		QUICK_WA = NULL;
-		free(FULL_WA);
-		FULL_WA = NULL;
-		pthread_mutex_destroy(&QUICK_LOCK);
-		pthread_mutex_destroy(&FULL_LOCK);
-		pthread_barrier_destroy(&BARRIER);
+		pthread_mutex_unlock(&QUICK_LOCK);
+		pthread_mutex_unlock(&FULL_LOCK);
+		writerHandler_cleaner(&QUICK_FILE, &FULL_FILE, &AddrForPipe, &QUICK_WA,
+				      &FULL_WA, &QUICK_LOCK, &FULL_LOCK, &BARRIER);
 		return NULL;
 	}
 
 	if(pthread_create(&FULL_Writer, NULL, FullDocWriter, FULL_WA) != 0) {
-		fclose(QUICK_FILE);
-		QUICK_FILE = NULL;
-		fclose(FULL_FILE);
-		FULL_FILE = NULL;
-		free(AddrForPipe);
-		AddrForPipe = NULL;
-		free(QUICK_WA);
-		QUICK_WA = NULL;
-		free(FULL_WA);
-		FULL_WA = NULL;
-		pthread_mutex_destroy(&QUICK_LOCK);
-		pthread_mutex_destroy(&FULL_LOCK);
-		pthread_barrier_destroy(&BARRIER);
+		pthread_mutex_unlock(&QUICK_LOCK);
+		pthread_mutex_unlock(&FULL_LOCK);
+		writerHandler_cleaner(&QUICK_FILE, &FULL_FILE, &AddrForPipe, &QUICK_WA,
+				      &FULL_WA, &QUICK_LOCK, &FULL_LOCK, &BARRIER);
 		return NULL;
 	}
 
@@ -347,22 +366,8 @@ void* writerHandler(void* arg) {
 	pthread_join(QUICK_Writer, NULL);
 	pthread_join(FULL_Writer, NULL);
 
-	fclose(QUICK_FILE);
-	QUICK_FILE = NULL;
-	fclose(FULL_FILE);
-	FULL_FILE = NULL;
-
-	free(AddrForPipe);
-	AddrForPipe = NULL;
-
-	free(QUICK_WA);
-	QUICK_WA = NULL;
-	free(FULL_WA);
-	FULL_WA = NULL;
-
-	pthread_mutex_destroy(&QUICK_LOCK);
-	pthread_mutex_destroy(&FULL_LOCK);
-	pthread_barrier_destroy(&BARRIER);
+	writerHandler_cleaner(&QUICK_FILE, &FULL_FILE, &AddrForPipe, &QUICK_WA,
+			      &FULL_WA, &QUICK_LOCK, &FULL_LOCK, &BARRIER);
 
 	return NULL;
 }
