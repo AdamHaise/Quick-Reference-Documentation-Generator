@@ -13,7 +13,6 @@
 FuncDocInfo* createFDI(char* pathOfFile) {
 	FuncDocInfo* FDI = (FuncDocInfo*) malloc(sizeof(FuncDocInfo));
 	if(FDI == NULL) {
-		fprintf(stderr, "Failed to malloc() for FuncDocInfo*\n");
 		return NULL;
 	}
 
@@ -51,7 +50,6 @@ void* parseFile(void* arg) {
 	// opening the file to be parsed
 	FILE* file;
 	if((file = fopen(pathOfFile, "r")) == NULL) {
-		fprintf(stderr, "Failed to fopen() --> %s\n", pathOfFile);
 		return NULL;
 	}
 
@@ -86,7 +84,6 @@ void* parseFile(void* arg) {
 
 			char* explainPtr = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 			if(explainPtr == NULL) {
-				fprintf(stderr, "Failed to malloc() for explainPtr\n");
 				readingFileStatus = NULL;
 				break;
 			}
@@ -115,7 +112,6 @@ void* parseFile(void* arg) {
 				keyword++;
 				char* argsBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
 				if(argsBuf == NULL) {
-					fprintf(stderr, "Failed to malloc() for argsBuf\n");
 					readingFileStatus = NULL;
 					ret = NULL;
 					break;
@@ -133,13 +129,17 @@ void* parseFile(void* arg) {
 				argsBuf[i] = '\0';
 				FDI->argsLength++;
 				FDI->args = (char**) reallocarray(FDI->args, FDI->argsLength, sizeof(char*));
+				if(FDI->args == NULL) {
+					readingFileStatus = NULL;
+					ret = NULL;
+					break;
+				}
 				FDI->args[FDI->argsLength - 1] = argsBuf;
 				argsBuf = NULL;
 
 				keyword = strcasestr(keyword, ">");
 				char* argsExplanationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
 				if(argsExplanationBuf == NULL) {
-					fprintf(stderr, "Failed to malloc() for argsExplanationBuf\n");
 					readingFileStatus = NULL;
 					ret = NULL;
 					break;
@@ -150,6 +150,11 @@ void* parseFile(void* arg) {
 									FDI->argsLength,
 									sizeof(char*)
 				);
+				if(FDI->argsExplanation == NULL) {
+					readingFileStatus = NULL;
+					ret = NULL;
+					break;
+				}
 				FDI->argsExplanation[FDI->argsLength - 1] = argsExplanationBuf;
 				argsExplanationBuf = NULL;
 			}
@@ -171,7 +176,6 @@ void* parseFile(void* arg) {
 					keyword = keyword + 4;
 					char* successBuf = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 					if(successBuf == NULL) {
-						fprintf(stderr, "Failed to malloc() for successBuf\n");
 						readingFileStatus = NULL;
 						ret = NULL;
 						break;
@@ -186,7 +190,6 @@ void* parseFile(void* arg) {
 					// char errorBuf[strlen(keyword) + 1];
 					char* errorBuf = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 					if(errorBuf == NULL) {
-						fprintf(stderr, "Failed to malloc() for errorBuf\n");
 						readingFileStatus = NULL;
 						ret = NULL;
 						break;
@@ -211,7 +214,6 @@ void* parseFile(void* arg) {
 
 			char* notePtr = (char*) malloc(sizeof(char) * (strlen(keyword) + 1));
 			if(notePtr == NULL) {
-				fprintf(stderr, "Failed to malloc() for notePtr\n");
 				readingFileStatus = NULL;
 				break;
 			}
@@ -238,7 +240,6 @@ void* parseFile(void* arg) {
 
 			char* funcDeclarationBuf = (char*) malloc(sizeof(char) * (strlen(lineBuf) + 1));
 			if(funcDeclarationBuf == NULL) {
-				fprintf(stderr, "Failed to malloc() for funcDeclarationBuf\n");
 				readingFileStatus = NULL;
 				break;
 			}
@@ -265,7 +266,6 @@ void* parseFile(void* arg) {
 
 	// closes file
 	if(fclose(file) != 0) {
-		fprintf(stderr, "Failed to fclose() --> %s\n", pathOfFile);
 		return NULL;
 	}
 

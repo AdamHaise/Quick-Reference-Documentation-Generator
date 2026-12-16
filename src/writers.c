@@ -349,7 +349,7 @@ void* writerHandler(void* arg) {
 			FuncDocInfo_Cleaner(temp);
 		}
 
-		printf("[DONE] --> %s\n", file); // REMOVE LATER
+		printf("[DONE] --> %s\n", file);
 		free(file);
 		file = NULL;
 		free_queue(job);

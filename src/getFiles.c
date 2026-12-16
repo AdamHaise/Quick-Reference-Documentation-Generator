@@ -15,7 +15,6 @@ int getFiles(char* dirName, STACK* files) {
 	// opening passed directory
 	DIR* dirPtr;
 	if((dirPtr = opendir(dirName)) == NULL) {
-		fprintf(stderr, "Failed to open directory!!!\n");
 		return -1;
 	}
 
@@ -42,7 +41,6 @@ int getFiles(char* dirName, STACK* files) {
 			// pushing directory buffer to local stack
 			if(push_stack(&dirs, dirEntName) == -1) {
 				if(closedir(dirPtr) == -1) {
-					fprintf(stderr, "Error with closedir()!!!\n");
 					return -1;
 				}
 				return -1;
@@ -69,7 +67,6 @@ int getFiles(char* dirName, STACK* files) {
 			// pushing file buffer to passed files stack
 			if(push_stack(files, dirEntName) == -1) {
 				if(closedir(dirPtr) == -1) {
-					fprintf(stderr, "Error with closedir()!!!\n");
 					return -1;
 				}
 				return -1;
@@ -81,13 +78,11 @@ int getFiles(char* dirName, STACK* files) {
 
 	// error checking readdir()
 	if(errno == EBADF) {
-		fprintf(stderr, "Error with readdir()!!!\n");
 		return -1;
 	}
 
 	// clean up open directory
 	if(closedir(dirPtr) == -1) {
-		fprintf(stderr, "Error with closedir()!!!\n");
 		return -1;
 	}
 
