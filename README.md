@@ -1,7 +1,33 @@
 # Quick-Reference-Documentation-Generator
-Creates basic documentation for project source files that allows for quick function lookup.
+Creates basic documentation for project files that allows for quick function lookup in linux.
 
-### Format Guide
+Important:
+- Currently only works with c source and header files
+
+### Required Programs
+- gcc
+- GNU Make
+
+### How to build
+Run the following command to compile the release build.
+```
+sudo make release
+```
+Note: 
+- reason for sudo
+    - cleans previous build in the /usr/local/bin directory
+    - builds the qrdg program binary to the /usr/local/bin directory
+
+To list all make options run the following.
+```
+make help
+```
+
+### Format Guide For File Comments
+Note:
+- You don't need to include all sections in the comment block.
+    - For example: you can just have a Explanation section.
+
 Example Code:
 ```
 /*
@@ -26,4 +52,30 @@ int add(int x, int y) {
 
     return sum;
 }
+
+/*
+ * Explanation: Just another basic example
+*/
+void test(void* ptr) {
+    /*
+     * the tab ('\t') prevents this from being read in the program
+    */
+}
 ```
+
+### Usage
+1) Change directory to the root of the project.
+
+2) Then run the program binary
+
+Example run:
+```
+cd path/to/project-root
+```
+```
+qrdg
+```
+
+### Possible Future Idea(s)
+- Allowing the ability to add new language support by making an editable config file that is parsed every time the program runs.
+    - The config file would need to contain a languages file extentions and multi line comment syntax info.
