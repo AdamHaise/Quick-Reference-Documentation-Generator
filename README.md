@@ -76,6 +76,11 @@ cd path/to/project-root
 qrdg
 ```
 
+### Expected Output
+- The terminal output lists all files that are processed and is followed by the number of files that were processed.
+- In the directory at which you ran the program there will be a newly created directory thats called "Quick-Reference-Documentation".
+    - Within that newly created directory there will be "Full_Doc.txt" and "Quick_Doc.txt" files.
+
 ### Possible Future Idea(s)
 - Allowing the ability to add new language support by making an editable config file that is parsed every time the program runs.
     - The config file would need to contain a languages file extentions and multi line comment syntax info.
